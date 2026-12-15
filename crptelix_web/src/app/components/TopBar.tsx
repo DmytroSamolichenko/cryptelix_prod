@@ -6,6 +6,7 @@ import { ConnectBrokerModal } from './modals/ConnectBrokerModal';
 import { UserProfileModal } from './UserProfileModal';
 import { motion } from 'motion/react';
 import { apiFetch } from '../lib/apiClient';
+import { OPEN_BROKER_EVENT } from './PromoTicker';
 
 interface TopBarProps {
   userEmail: string | null;
@@ -83,6 +84,12 @@ export function TopBar({
   const openModal = (type: 'broker') => {
     setModals((prev) => ({ ...prev, [type]: true }));
   };
+
+  useEffect(() => {
+    const onOpenBroker = () => openModal('broker');
+    window.addEventListener(OPEN_BROKER_EVENT, onOpenBroker);
+    return () => window.removeEventListener(OPEN_BROKER_EVENT, onOpenBroker);
+  }, []);
 
   const closeModal = (type: 'broker') => {
     setModals((prev) => ({ ...prev, [type]: false }));
