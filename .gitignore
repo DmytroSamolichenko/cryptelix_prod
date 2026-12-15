@@ -9,6 +9,7 @@ crptelix_web/.env.*.local
 # Agent skills and local assistant config — not the product
 .agents/
 .claude/
+.cursor/
 agent/
 skills-lock.json
 

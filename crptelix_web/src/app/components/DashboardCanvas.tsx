@@ -1007,6 +1007,9 @@ export function DashboardCanvas({
       'perp-coverage': 'Perp Coverage',
       'venue-spread': 'Spread',
       'fee-comparator': 'Fee Comparator',
+      'asset-context': 'Asset Context',
+      'market-pulse': 'Market Pulse',
+      'dex-liquidity': 'DEX Liquidity',
     };
 
     const randomX = Math.floor(Math.random() * 400) + 50;

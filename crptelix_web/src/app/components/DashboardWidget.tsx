@@ -36,7 +36,10 @@ export type WidgetType =
   | 'position-impact'
   | 'perp-coverage'
   | 'venue-spread'
-  | 'fee-comparator';
+  | 'fee-comparator'
+  | 'asset-context'
+  | 'market-pulse'
+  | 'dex-liquidity';
 
 export function widgetDefaultSize(type: WidgetType): { width: number; height: number } {
   switch (type) {
@@ -61,6 +64,12 @@ export function widgetDefaultSize(type: WidgetType): { width: number; height: nu
       return { width: 420, height: 360 };
     case 'fee-comparator':
       return { width: 420, height: 400 };
+    case 'asset-context':
+      return { width: 360, height: 320 };
+    case 'market-pulse':
+      return { width: 380, height: 420 };
+    case 'dex-liquidity':
+      return { width: 400, height: 440 };
     case 'line-chart':
       return { width: 720, height: 480 };
     case 'bar-chart':

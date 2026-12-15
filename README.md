@@ -8,6 +8,9 @@
 ## Локальний запуск
 
 1. PostgreSQL і змінні середовища — у `cryptelix_app/.env`. Файл у репозиторій не потрапляє.
+   Для віджетів **Asset Context / Market Pulse / DEX Liquidity** і CoinGecko-інструментів AI-чату додайте Pro-ключ: `COINGECKO_API_KEY=...`.
+   `REDIS_URL` у локальному деві не обов’язковий — кеш CoinGecko тоді живе в пам’яті процесу.
+   На проді потрібні обидві змінні: `COINGECKO_API_KEY` і `REDIS_URL` (спільний кеш і rate-limit між інстансами).
 2. Бекенд: залежності з `cryptelix_app/requirements.txt`, далі з каталогу `cryptelix_app`:
 
    ```bash

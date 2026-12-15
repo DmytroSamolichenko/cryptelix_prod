@@ -1,4 +1,4 @@
-import { LayoutGrid, Paintbrush, Type, Plus, LineChart, BarChart3, AreaChart, PieChart, Zap, Table, Wallet, Calendar, ListOrdered, Clock, Percent, Calculator, GitCompareArrows, Layers, BadgeDollarSign, X, Pencil } from 'lucide-react';
+import { LayoutGrid, Paintbrush, Type, Plus, LineChart, BarChart3, AreaChart, PieChart, Zap, Table, Wallet, Calendar, ListOrdered, Clock, Percent, Calculator, GitCompareArrows, Layers, BadgeDollarSign, Coins, Activity, Droplets, X, Pencil } from 'lucide-react';
 import { WidgetType } from './DashboardWidget';
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
@@ -163,6 +163,27 @@ export function ConstructorBottomMenu({
       label: 'Fee Comparator',
       description:
         'Compare perp maker/taker fee cost across Phoenix, Backpack, Pacifica, and Binance.',
+    },
+    {
+      type: 'asset-context' as WidgetType,
+      icon: Coins,
+      label: 'Asset Context',
+      description:
+        'CoinGecko snapshot: rank, mcap, FDV, ATH distance, and categories for a selected coin.',
+    },
+    {
+      type: 'market-pulse' as WidgetType,
+      icon: Activity,
+      label: 'Market Pulse',
+      description:
+        'Gainers, losers, furthest from ATH, and newly listed coins — click to copy into Asset Context.',
+    },
+    {
+      type: 'dex-liquidity' as WidgetType,
+      icon: Droplets,
+      label: 'DEX Liquidity',
+      description:
+        'Top DEX pools and liquidity depth for a coin on Solana, Ethereum, Base, BNB, or Arbitrum.',
     },
   ];
 

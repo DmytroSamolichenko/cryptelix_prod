@@ -15,6 +15,9 @@ import { PositionImpactWidget } from './PositionImpactWidget';
 import { PerpCoverageWidget } from './PerpCoverageWidget';
 import { SpreadWidget } from './SpreadWidget';
 import { FeeComparatorWidget } from './FeeComparatorWidget';
+import { AssetContextWidget } from './AssetContextWidget';
+import { MarketPulseWidget } from './MarketPulseWidget';
+import { DexLiquidityWidget } from './DexLiquidityWidget';
 
 interface CanvasWidgetBodyProps {
   widget: Widget;
@@ -110,6 +113,30 @@ export const CanvasWidgetBody = memo(function CanvasWidgetBody({
     case 'fee-comparator':
       return (
         <FeeComparatorWidget
+          initialData={widget.data}
+          onPersistPrefs={(prefs) => onUpdateWidgetData?.(widget.id, prefs)}
+        />
+      );
+
+    case 'asset-context':
+      return (
+        <AssetContextWidget
+          initialData={widget.data}
+          onPersistPrefs={(prefs) => onUpdateWidgetData?.(widget.id, prefs)}
+        />
+      );
+
+    case 'market-pulse':
+      return (
+        <MarketPulseWidget
+          initialData={widget.data}
+          onPersistPrefs={(prefs) => onUpdateWidgetData?.(widget.id, prefs)}
+        />
+      );
+
+    case 'dex-liquidity':
+      return (
+        <DexLiquidityWidget
           initialData={widget.data}
           onPersistPrefs={(prefs) => onUpdateWidgetData?.(widget.id, prefs)}
         />

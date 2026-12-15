@@ -71,7 +71,10 @@ function widgetBodyClass(type: Widget['type']): string {
     type === 'position-impact' ||
     type === 'perp-coverage' ||
     type === 'venue-spread' ||
-    type === 'fee-comparator'
+    type === 'fee-comparator' ||
+    type === 'asset-context' ||
+    type === 'market-pulse' ||
+    type === 'dex-liquidity'
   ) {
     return 'min-h-0 min-w-0 flex-1 overflow-hidden';
   }
@@ -90,6 +93,9 @@ function displayWidgetTitle(widget: Widget): string {
   if (widget.type === 'perp-coverage') return 'Perp Coverage';
   if (widget.type === 'venue-spread') return 'Spread';
   if (widget.type === 'fee-comparator') return 'Fee Comparator';
+  if (widget.type === 'asset-context') return 'Asset Context';
+  if (widget.type === 'market-pulse') return 'Market Pulse';
+  if (widget.type === 'dex-liquidity') return 'DEX Liquidity';
   return widget.title;
 }
 

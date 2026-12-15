@@ -80,6 +80,13 @@ from binance_market_service import (
     get_ticker_overview,
     pair_to_spot_symbol,
 )
+from coingecko_service import (
+    CoinGeckoError,
+    get_asset_context,
+    get_dex_liquidity,
+    get_market_pulse,
+    search_coins,
+)
 from venue_funding_service import (
     SUPPORTED_VENUES,
     VenueFundingError,
@@ -533,6 +540,91 @@ async def get_market_ticker(
         return get_ticker_overview(symbol)
     except BinanceMarketError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/market/coin-search")
+@limiter.limit("30/minute")
+async def get_market_coin_search(
+    request: Request,
+    q: str = Query(..., min_length=1, max_length=24, description="Letters/digits only"),
+    current_user: UserModel = Depends(get_current_user),
+):
+    """CoinGecko /search proxy. Alphanumeric query only; cached ~15m."""
+    try:
+        return await run_in_threadpool(search_coins, q)
+    except CoinGeckoError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
+
+@app.get("/api/v1/market/asset-context")
+@limiter.limit("30/minute")
+async def get_market_asset_context(
+    request: Request,
+    symbol: str | None = Query(None, description="Base symbol, letters/digits"),
+    coin_id: str | None = Query(None, description="CoinGecko coin id, e.g. solana"),
+    current_user: UserModel = Depends(get_current_user),
+):
+    """
+    CoinGecko Pro asset snapshot (rank, mcap, ATH, categories).
+    Prefer coin_id when known; else resolve symbol. Cached ~15m.
+    """
+    try:
+        return await run_in_threadpool(
+            lambda: get_asset_context(symbol, coin_id_raw=coin_id),
+        )
+    except CoinGeckoError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
+
+@app.get("/api/v1/market/pulse")
+@limiter.limit("30/minute")
+async def get_market_pulse_endpoint(
+    request: Request,
+    tab: str = Query(
+        "gainers",
+        description="gainers | losers | ath | new",
+    ),
+    current_user: UserModel = Depends(get_current_user),
+):
+    """
+    Market Pulse tops (gainers/losers/ATH drawdowns/new listings).
+    Cached ~15m via Redis when REDIS_URL is set, else process memory.
+    """
+    try:
+        return await run_in_threadpool(get_market_pulse, tab)
+    except CoinGeckoError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
+
+@app.get("/api/v1/market/dex-liquidity")
+@limiter.limit("30/minute")
+async def get_market_dex_liquidity(
+    request: Request,
+    network: str = Query("solana", description="solana | eth | base | bsc | arbitrum"),
+    symbol: str | None = Query(None, description="Base symbol, letters/digits"),
+    coin_id: str | None = Query(None, description="CoinGecko coin id, e.g. bonk"),
+    sort: str = Query("volume", description="volume | tvl"),
+    verified_only: bool = Query(True, description="Require coingecko_coin_id on both tokens"),
+    fresh: bool = Query(False, description="Bypass cache and refetch from CoinGecko"),
+    current_user: UserModel = Depends(get_current_user),
+):
+    """
+    Top DEX pools / liquidity for a coin on a network (GeckoTerminal via Pro API).
+    Cached ~2m. Strict network (no silent fallback). Refresh with fresh=1.
+    """
+    try:
+        return await run_in_threadpool(
+            lambda: get_dex_liquidity(
+                coin_id_raw=coin_id,
+                symbol_raw=symbol,
+                network_raw=network,
+                sort_raw=sort,
+                verified_only=verified_only,
+                fresh=fresh,
+            ),
+        )
+    except CoinGeckoError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 @app.get("/api/v1/venue/funding")
@@ -1035,13 +1127,13 @@ def get_feedback_status(
 ):
     # The row is created on first status poll after login — the active-usage
     # countdown starts from app entry, not from connecting an API key.
+    user_id = current_user.id
     try:
-        feedback_svc.ensure_feedback_row(db, current_user.id)
+        feedback_svc.ensure_feedback_row(db, user_id)
     except Exception as exc:
-        logger.exception(
-            "Failed to ensure feedback row for user %s: %s", current_user.id, exc
-        )
-    return feedback_svc.build_status_payload(db, current_user.id)
+        db.rollback()
+        logger.exception("Failed to ensure feedback row for user %s: %s", user_id, exc)
+    return feedback_svc.build_status_payload(db, user_id)
 
 
 @app.post("/api/v1/feedback/skip", response_model=FeedbackStatusResponse)

@@ -22,6 +22,15 @@ from binance_market_service import (
     get_market_snapshot,
     parse_fields as parse_binance_market_fields,
 )
+from coingecko_service import (
+    CoinGeckoError,
+    coingecko_verify,
+    get_asset_profile,
+    get_dex_liquidity_check,
+    get_market_pulse,
+    get_trade_market_context,
+    search_coins,
+)
 from ai_usage import add_response_usage, log_from_acc
 from ai_quota import reserve_chat
 from models import ChatMessage as ChatMessageModel
@@ -48,6 +57,16 @@ CHAT_SYSTEM_PROMPT = (
     "This is public Binance Spot data, not the user's private balances.\n"
     "- You may combine Deal Base tools with get_binance_market_data in one turn "
     "(e.g. user's BTC trades + current BTCUSDT price).\n"
+    "- MARKET CONTEXT (CoinGecko — never invent figures; never replace Deal Base PnL):\n"
+    "  • Ambiguous coin name → search_coins, then use the returned coin_id.\n"
+    "  • Fundamentals / sectors / ATH / unlock risk → get_asset_profile.\n"
+    "  • Trade window vs BTC (was it the market or the trade?) → get_trade_market_context "
+    "with start_ts/end_ts from Deal Base trade dates (max 90 days).\n"
+    "  • DEX depth / thin liquidity / memecoins → get_dex_liquidity_check.\n"
+    "  • What's happening today / narratives → get_market_pulse "
+    "(focus=overview|gainers|losers|ath|new).\n"
+    "  • Only if still missing after product tools → one coingecko_verify "
+    "(kind=coin|global). Do not call it twice in a turn.\n"
     "- MARKETS (critical — never mix blindly):\n"
     "  • Spot = account_type spot.\n"
     "  • Futures = account_type future/futures; within futures:\n"
@@ -207,9 +226,167 @@ GET_BINANCE_MARKET_DATA_TOOL: dict[str, Any] = {
     },
 }
 
-CHAT_TOOLS = [GET_USER_TRADES_TOOL, GET_TRADE_STATS_TOOL, GET_BINANCE_MARKET_DATA_TOOL]
+SEARCH_COINS_TOOL: dict[str, Any] = {
+    "type": "function",
+    "function": {
+        "name": "search_coins",
+        "description": (
+            "Resolve an ambiguous coin name/ticker to CoinGecko coin_id via search. "
+            "Call before get_asset_profile / get_dex_liquidity_check / get_trade_market_context "
+            "when the user name is unclear. Alphanumeric query only."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "description": "Coin name or ticker fragment, letters and digits only.",
+                },
+            },
+            "required": ["query"],
+        },
+    },
+}
 
-MAX_TOOL_ROUNDS = 4
+GET_ASSET_PROFILE_TOOL: dict[str, Any] = {
+    "type": "function",
+    "function": {
+        "name": "get_asset_profile",
+        "description": (
+            "Fundamental CoinGecko context: price, mcap, FDV/MCap ratio, % from ATH, "
+            "categories, unlock_risk (large share not circulating). "
+            "Use for 'what is this asset / sector / unlock risk' questions."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "symbol": {
+                    "type": "string",
+                    "description": "Base ticker, e.g. SOL, BTC.",
+                },
+                "coin_id": {
+                    "type": "string",
+                    "description": "CoinGecko coin id if known, e.g. solana.",
+                },
+            },
+        },
+    },
+}
+
+GET_TRADE_MARKET_CONTEXT_TOOL: dict[str, Any] = {
+    "type": "function",
+    "function": {
+        "name": "get_trade_market_context",
+        "description": (
+            "Compare token vs BTC over a closed trade window: token_change_pct, "
+            "btc_change_pct, peak_up_pct, peak_down_pct, volume_spike. "
+            "Use after Deal Base tools when asking if a loss/win tracked the market. "
+            "Window must be <= 90 days. start_ts/end_ts as UNIX seconds or ISO-8601."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "symbol": {"type": "string", "description": "Base ticker, e.g. ETH."},
+                "coin_id": {"type": "string", "description": "CoinGecko coin id if known."},
+                "start_ts": {
+                    "type": "string",
+                    "description": "Window start (UNIX seconds or ISO-8601).",
+                },
+                "end_ts": {
+                    "type": "string",
+                    "description": "Window end (UNIX seconds or ISO-8601).",
+                },
+            },
+            "required": ["start_ts", "end_ts"],
+        },
+    },
+}
+
+GET_DEX_LIQUIDITY_CHECK_TOOL: dict[str, Any] = {
+    "type": "function",
+    "function": {
+        "name": "get_dex_liquidity_check",
+        "description": (
+            "On-chain DEX depth: top-3 pools (DEX, TVL, 24h volume), "
+            "is_thin_liquidity, cex_dex_gap_pct. "
+            "Use for memecoins / new listings / slippage risk context."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "symbol": {"type": "string", "description": "Base ticker."},
+                "coin_id": {"type": "string", "description": "CoinGecko coin id if known."},
+                "network": {
+                    "type": "string",
+                    "enum": ["solana", "eth", "base", "bsc", "arbitrum"],
+                    "description": "GeckoTerminal network id (default solana).",
+                },
+            },
+        },
+    },
+}
+
+GET_MARKET_PULSE_TOOL: dict[str, Any] = {
+    "type": "function",
+    "function": {
+        "name": "get_market_pulse",
+        "description": (
+            "Market snapshot. focus=overview → global mcap/Δ, BTC dominance, "
+            "top-3 gainers/losers, top-3 sectors. "
+            "Or focus=gainers|losers|ath|new for that list."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "focus": {
+                    "type": "string",
+                    "enum": ["overview", "gainers", "losers", "ath", "new"],
+                    "description": "Which pulse view to return (default overview).",
+                },
+            },
+        },
+    },
+}
+
+COINGECKO_VERIFY_TOOL: dict[str, Any] = {
+    "type": "function",
+    "function": {
+        "name": "coingecko_verify",
+        "description": (
+            "Escape hatch when product CoinGecko tools did not cover the question. "
+            "kind=coin (needs coin_id) or kind=global. Call at most once per turn."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string",
+                    "enum": ["coin", "global"],
+                    "description": "Whitelist lookup kind.",
+                },
+                "coin_id": {
+                    "type": "string",
+                    "description": "Required when kind=coin.",
+                },
+            },
+            "required": ["kind"],
+        },
+    },
+}
+
+CHAT_TOOLS = [
+    GET_USER_TRADES_TOOL,
+    GET_TRADE_STATS_TOOL,
+    GET_BINANCE_MARKET_DATA_TOOL,
+    SEARCH_COINS_TOOL,
+    GET_ASSET_PROFILE_TOOL,
+    GET_TRADE_MARKET_CONTEXT_TOOL,
+    GET_DEX_LIQUIDITY_CHECK_TOOL,
+    GET_MARKET_PULSE_TOOL,
+    COINGECKO_VERIFY_TOOL,
+]
+
+MAX_TOOL_ROUNDS = 5
 DEFAULT_TRADE_LIMIT = 30
 MAX_TRADE_LIMIT = 50
 MAX_STATS_TRADES = 5000
@@ -702,6 +879,230 @@ def execute_get_binance_market_data(args: Mapping[str, Any]) -> str:
         )
 
 
+def _fmt_num(val: object, *, digits: int = 4) -> str:
+    if val is None:
+        return "n/a"
+    try:
+        return f"{float(val):.{digits}f}"
+    except (TypeError, ValueError):
+        return str(val)
+
+
+def _cg_tool_error(name: str, exc: Exception) -> str:
+    return (
+        f"{name} error: {exc}. "
+        "Tell the user market context could not be fetched; do not invent figures."
+    )
+
+
+def execute_search_coins(args: Mapping[str, Any]) -> str:
+    try:
+        data = search_coins(args.get("query"))
+        results = data.get("results") if isinstance(data.get("results"), list) else []
+        lines = [
+            f"search_coins query={data.get('query')!s} cached={data.get('cached')}",
+            f"count={len(results)}",
+        ]
+        for i, row in enumerate(results[:10], start=1):
+            if not isinstance(row, dict):
+                continue
+            lines.append(
+                f"{i}. coin_id={row.get('coin_id')} symbol={row.get('symbol')} "
+                f"name={row.get('name')} rank={row.get('market_cap_rank')}"
+            )
+        if not results:
+            lines.append("No matches. Ask the user to clarify the ticker.")
+        return "\n".join(lines)
+    except CoinGeckoError as exc:
+        return _cg_tool_error("search_coins", exc)
+    except Exception as exc:
+        return _cg_tool_error("search_coins", exc)
+
+
+def execute_get_asset_profile(args: Mapping[str, Any]) -> str:
+    try:
+        data = get_asset_profile(
+            args.get("symbol"),
+            coin_id_raw=args.get("coin_id"),
+        )
+        cats = data.get("categories") or []
+        cats_s = ", ".join(str(c) for c in cats[:8]) if cats else "n/a"
+        return "\n".join(
+            [
+                "get_asset_profile",
+                f"coin_id={data.get('coin_id')} symbol={data.get('symbol')} name={data.get('name')}",
+                f"price_usd={_fmt_num(data.get('price_usd'))}",
+                f"market_cap_usd={_fmt_num(data.get('market_cap_usd'), digits=2)}",
+                f"fdv_usd={_fmt_num(data.get('fdv_usd'), digits=2)}",
+                f"fdv_mcap_ratio={_fmt_num(data.get('fdv_mcap_ratio'))}",
+                f"pct_from_ath={_fmt_num(data.get('pct_from_ath'), digits=2)}",
+                f"unlock_risk={data.get('unlock_risk')}",
+                f"circ_total_ratio={_fmt_num(data.get('circ_total_ratio'))}",
+                f"categories={cats_s}",
+                f"supply_notes={data.get('supply_notes') or 'n/a'}",
+                f"cached={data.get('cached')}",
+            ]
+        )
+    except CoinGeckoError as exc:
+        return _cg_tool_error("get_asset_profile", exc)
+    except Exception as exc:
+        return _cg_tool_error("get_asset_profile", exc)
+
+
+def execute_get_trade_market_context(args: Mapping[str, Any]) -> str:
+    try:
+        data = get_trade_market_context(
+            symbol_raw=args.get("symbol"),
+            coin_id_raw=args.get("coin_id"),
+            start_ts_raw=args.get("start_ts"),
+            end_ts_raw=args.get("end_ts"),
+        )
+        return "\n".join(
+            [
+                "get_trade_market_context",
+                f"coin_id={data.get('coin_id')}",
+                f"start_ts={data.get('start_ts')} end_ts={data.get('end_ts')}",
+                f"token_change_pct={_fmt_num(data.get('token_change_pct'), digits=2)}",
+                f"btc_change_pct={_fmt_num(data.get('btc_change_pct'), digits=2)}",
+                f"peak_up_pct={_fmt_num(data.get('peak_up_pct'), digits=2)}",
+                f"peak_down_pct={_fmt_num(data.get('peak_down_pct'), digits=2)}",
+                f"volume_spike={_fmt_num(data.get('volume_spike'), digits=2)}",
+                f"cached={data.get('cached')}",
+                "Post-trade reflection only — do not give buy/sell advice.",
+            ]
+        )
+    except CoinGeckoError as exc:
+        return _cg_tool_error("get_trade_market_context", exc)
+    except Exception as exc:
+        return _cg_tool_error("get_trade_market_context", exc)
+
+
+def execute_get_dex_liquidity_check(args: Mapping[str, Any]) -> str:
+    try:
+        data = get_dex_liquidity_check(
+            symbol_raw=args.get("symbol"),
+            coin_id_raw=args.get("coin_id"),
+            network_raw=args.get("network") or "solana",
+        )
+        lines = [
+            "get_dex_liquidity_check",
+            f"coin_id={data.get('coin_id')} symbol={data.get('symbol')} network={data.get('network')}",
+            f"pools_reserve_usd={_fmt_num(data.get('pools_reserve_usd'), digits=2)}",
+            f"is_thin_liquidity={data.get('is_thin_liquidity')} "
+            f"(threshold_usd={data.get('thin_threshold_usd')})",
+            f"cex_dex_gap_pct={_fmt_num(data.get('cex_dex_gap_pct'), digits=2)}",
+            f"cg_price_usd={_fmt_num(data.get('cg_price_usd'))} "
+            f"dex_price_usd={_fmt_num(data.get('dex_price_usd'))}",
+        ]
+        pools = data.get("pools") if isinstance(data.get("pools"), list) else []
+        for i, p in enumerate(pools[:3], start=1):
+            if not isinstance(p, dict):
+                continue
+            lines.append(
+                f"pool{i}: dex={p.get('dex')} name={p.get('name')} "
+                f"tvl={_fmt_num(p.get('reserve_usd'), digits=2)} "
+                f"vol24h={_fmt_num(p.get('volume_24h_usd'), digits=2)}"
+            )
+        if data.get("geckoterminal_token_url"):
+            lines.append(f"geckoterminal={data.get('geckoterminal_token_url')}")
+        lines.append(f"cached={data.get('cached')}")
+        return "\n".join(lines)
+    except CoinGeckoError as exc:
+        return _cg_tool_error("get_dex_liquidity_check", exc)
+    except Exception as exc:
+        return _cg_tool_error("get_dex_liquidity_check", exc)
+
+
+def execute_get_market_pulse(args: Mapping[str, Any]) -> str:
+    try:
+        focus = args.get("focus") or args.get("tab") or "overview"
+        data = get_market_pulse(focus)
+        tab = data.get("tab") or focus
+        lines = [f"get_market_pulse focus={tab} cached={data.get('cached')}"]
+        if tab == "overview":
+            g = data.get("global") if isinstance(data.get("global"), dict) else {}
+            lines.append(
+                f"total_market_cap_usd={_fmt_num(g.get('total_market_cap_usd'), digits=2)} "
+                f"mcap_change_24h_pct={_fmt_num(g.get('market_cap_change_percentage_24h'), digits=2)} "
+                f"btc_dominance_pct={_fmt_num(g.get('btc_dominance_pct'), digits=2)}"
+            )
+            for label, key in (
+                ("top_gainers", "top_gainers"),
+                ("top_losers", "top_losers"),
+            ):
+                rows = data.get(key) if isinstance(data.get(key), list) else []
+                bits: list[str] = []
+                for r in rows[:3]:
+                    if isinstance(r, dict):
+                        bits.append(
+                            f"{r.get('symbol')}:{_fmt_num(r.get('metric'), digits=2)}%"
+                        )
+                lines.append(f"{label}=" + (", ".join(bits) if bits else "n/a"))
+            sectors = data.get("top_sectors") if isinstance(data.get("top_sectors"), list) else []
+            sec_bits: list[str] = []
+            for s in sectors[:3]:
+                if isinstance(s, dict):
+                    sec_bits.append(
+                        f"{s.get('name')}:{_fmt_num(s.get('market_cap_change_24h'), digits=2)}%"
+                    )
+            lines.append("top_sectors=" + (", ".join(sec_bits) if sec_bits else "n/a"))
+            return "\n".join(lines)
+
+        rows = data.get("rows") if isinstance(data.get("rows"), list) else []
+        lines.append(f"count={len(rows)}")
+        for i, r in enumerate(rows[:10], start=1):
+            if not isinstance(r, dict):
+                continue
+            lines.append(
+                f"{i}. {r.get('symbol') or r.get('coin_id')} "
+                f"metric={_fmt_num(r.get('metric'), digits=2)} "
+                f"kind={r.get('metric_kind')} name={r.get('name')}"
+            )
+        return "\n".join(lines)
+    except CoinGeckoError as exc:
+        return _cg_tool_error("get_market_pulse", exc)
+    except Exception as exc:
+        return _cg_tool_error("get_market_pulse", exc)
+
+
+def execute_coingecko_verify(args: Mapping[str, Any]) -> str:
+    try:
+        data = coingecko_verify(
+            kind_raw=args.get("kind"),
+            coin_id_raw=args.get("coin_id"),
+        )
+        kind = data.get("kind")
+        if kind == "global":
+            g = data.get("global") if isinstance(data.get("global"), dict) else {}
+            return "\n".join(
+                [
+                    "coingecko_verify kind=global",
+                    f"total_market_cap_usd={_fmt_num(g.get('total_market_cap_usd'), digits=2)}",
+                    f"mcap_change_24h_pct={_fmt_num(g.get('market_cap_change_percentage_24h'), digits=2)}",
+                    f"btc_dominance_pct={_fmt_num(g.get('btc_dominance_pct'), digits=2)}",
+                    f"active_cryptocurrencies={g.get('active_cryptocurrencies')}",
+                    f"cached={data.get('cached')}",
+                ]
+            )
+        cats = data.get("categories") or []
+        cats_s = ", ".join(str(c) for c in cats[:6]) if cats else "n/a"
+        return "\n".join(
+            [
+                "coingecko_verify kind=coin",
+                f"coin_id={data.get('coin_id')} symbol={data.get('symbol')} name={data.get('name')}",
+                f"price_usd={_fmt_num(data.get('price_usd'))}",
+                f"market_cap_usd={_fmt_num(data.get('market_cap_usd'), digits=2)}",
+                f"pct_from_ath={_fmt_num(data.get('pct_from_ath'), digits=2)}",
+                f"categories={cats_s}",
+                f"cached={data.get('cached')}",
+            ]
+        )
+    except CoinGeckoError as exc:
+        return _cg_tool_error("coingecko_verify", exc)
+    except Exception as exc:
+        return _cg_tool_error("coingecko_verify", exc)
+
+
 def execute_get_trade_stats(db: Session, user_id: int, args: Mapping[str, Any]) -> str:
     """Aggregate Deal Base metrics (win rate, avg win/loss, net PnL, etc.)."""
     from_d = _parse_iso_date(args.get("from_date"))
@@ -801,6 +1202,7 @@ def _run_chat_completion_with_tools(
     Token usage from every round (each tool round is a billed call) is
     accumulated into usage_acc so the caller can meter the full turn.
     """
+    verify_used = False
     for round_i in range(MAX_TOOL_ROUNDS + 1):
         print(
             f"[chat_service/send_chat] OpenAI round {round_i + 1}…",
@@ -865,6 +1267,25 @@ def _run_chat_completion_with_tools(
                 result = execute_get_trade_stats(db, user_id, args)
             elif name == "get_binance_market_data":
                 result = execute_get_binance_market_data(args)
+            elif name == "search_coins":
+                result = execute_search_coins(args)
+            elif name == "get_asset_profile":
+                result = execute_get_asset_profile(args)
+            elif name == "get_trade_market_context":
+                result = execute_get_trade_market_context(args)
+            elif name == "get_dex_liquidity_check":
+                result = execute_get_dex_liquidity_check(args)
+            elif name == "get_market_pulse":
+                result = execute_get_market_pulse(args)
+            elif name == "coingecko_verify":
+                if verify_used:
+                    result = (
+                        "coingecko_verify refused: already used once this turn. "
+                        "Answer with product tools or say data is unavailable; do not invent."
+                    )
+                else:
+                    verify_used = True
+                    result = execute_coingecko_verify(args)
             else:
                 result = f"Unknown tool: {name}"
 

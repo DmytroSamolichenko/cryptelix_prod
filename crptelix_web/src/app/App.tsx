@@ -517,6 +517,9 @@ function AuthenticatedApp({ user, logout }: { user: AuthUser; logout: () => void
                       'perp-coverage': 'Perp Coverage',
                       'venue-spread': 'Spread',
                       'fee-comparator': 'Fee Comparator',
+                      'asset-context': 'Asset Context',
+                      'market-pulse': 'Market Pulse',
+                      'dex-liquidity': 'DEX Liquidity',
                     };
                     const def = widgetDefaultSize(type);
                     const newWidget = {
