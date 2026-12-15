@@ -5,7 +5,7 @@ import os
 import uuid
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 from uuid import UUID
 
 from pathlib import Path
@@ -67,6 +67,8 @@ CHAT_SYSTEM_PROMPT = (
     "(focus=overview|gainers|losers|ath|new).\n"
     "  • Only if still missing after product tools → one coingecko_verify "
     "(kind=coin|global). Do not call it twice in a turn.\n"
+    "  • Skill vs market overall → the alpha-by-horizon block from get_trade_stats "
+    "(already computed per trade; ex-leverage; ignore low-R² rows, compare horizons separately).\n"
     "- MARKETS (critical — never mix blindly):\n"
     "  • Spot = account_type spot.\n"
     "  • Futures = account_type future/futures; within futures:\n"
@@ -1103,6 +1105,46 @@ def execute_coingecko_verify(args: Mapping[str, Any]) -> str:
         return _cg_tool_error("coingecko_verify", exc)
 
 
+_ALPHA_HORIZONS = ("scalp", "intraday", "swing", "position")
+
+
+def _alpha_block(trades: Sequence[TradeModel]) -> list[str]:
+    """Alpha vs BTC by holding horizon; low-R² rows are counted but kept out of averages."""
+    by_h: dict[str, list[tuple[float, float]]] = {}
+    low_quality: dict[str, int] = {}
+    for t in trades:
+        h = t.alpha_horizon
+        if not h:
+            continue
+        if t.alpha_status == "low_quality":
+            low_quality[h] = low_quality.get(h, 0) + 1
+            continue
+        if t.alpha_status != "ok" or t.alpha_pct is None or t.market_return_pct is None:
+            continue
+        by_h.setdefault(h, []).append((float(t.alpha_pct), float(t.market_return_pct)))
+    if not by_h and not low_quality:
+        return []
+    lines = ["Alpha vs BTC by horizon (price return ex-leverage; alpha = trade move − beta-scaled BTC move):"]
+    for h in _ALPHA_HORIZONS:
+        vals = by_h.get(h, [])
+        lq = low_quality.get(h, 0)
+        if not vals and not lq:
+            continue
+        if vals:
+            n = len(vals)
+            avg_alpha = sum(a for a, _ in vals) / n
+            share_pos = sum(1 for a, _ in vals if a > 0) / n * 100.0
+            avg_market = sum(m for _, m in vals) / n
+            lines.append(
+                f"  [{h}] trades={n} avg_alpha={avg_alpha:+.3f}% "
+                f"alpha_positive_share={share_pos:.0f}% avg_market_part={avg_market:+.3f}% "
+                f"low_quality_excluded={lq}"
+            )
+        else:
+            lines.append(f"  [{h}] only low-R² trades ({lq}); beta unreliable, no alpha average")
+    return lines
+
+
 def execute_get_trade_stats(db: Session, user_id: int, args: Mapping[str, Any]) -> str:
     """Aggregate Deal Base metrics (win rate, avg win/loss, net PnL, etc.)."""
     from_d = _parse_iso_date(args.get("from_date"))
@@ -1143,6 +1185,8 @@ def execute_get_trade_stats(db: Session, user_id: int, args: Mapping[str, Any]) 
                 if not seg_rows:
                     continue
                 lines.extend(_stats_block(seg_rows, f"  [{label}]"))
+
+    lines.extend(_alpha_block(trade_rows))
 
     lines.append(
         "Definitions: Win rate = winners / total_trades * 100. "

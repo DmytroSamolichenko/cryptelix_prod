@@ -1345,6 +1345,60 @@ def _fetch_market_chart_range(coin_id: str, start_ts: int, end_ts: int) -> dict[
     return payload
 
 
+CHART_RANGE_TTL_SEC = 86_400.0
+CHART_RANGE_INTERVALS = frozenset({"hourly", "daily"})
+
+
+def get_market_chart_range_cached(
+    coin_id_raw: object,
+    start_ts: int,
+    end_ts: int,
+    interval: str,
+) -> list[tuple[int, float]]:
+    """Historical [(ms, price_usd)] for a closed window; cached ~1 day (history is immutable)."""
+    coin_id = sanitize_coin_id(coin_id_raw)
+    if interval not in CHART_RANGE_INTERVALS:
+        raise CoinGeckoError("interval must be hourly or daily", status_code=400)
+    start_ts = int(start_ts)
+    end_ts = int(end_ts)
+    if end_ts <= start_ts:
+        raise CoinGeckoError("end_ts must be greater than start_ts", status_code=400)
+
+    cache_key = f"cg:mcr:{coin_id}:{start_ts}:{end_ts}:{interval}"
+
+    def _load() -> dict[str, Any]:
+        payload = _http_get_json(
+            f"/coins/{urllib.parse.quote(coin_id, safe='')}/market_chart/range",
+            {
+                "vs_currency": "usd",
+                "from": str(start_ts),
+                "to": str(end_ts),
+                "interval": interval,
+            },
+        )
+        prices = payload.get("prices") if isinstance(payload, dict) else None
+        points: list[list[float]] = []
+        if isinstance(prices, list):
+            for row in prices:
+                if not isinstance(row, (list, tuple)) or len(row) < 2:
+                    continue
+                ts = _num(row[0])
+                px = _num(row[1])
+                if ts is None or px is None or px <= 0:
+                    continue
+                points.append([int(ts), px])
+        return {"prices": points}
+
+    body, _cached = get_or_load_json(cache_key, CHART_RANGE_TTL_SEC, _load)
+    out: list[tuple[int, float]] = []
+    for row in body.get("prices") or []:
+        try:
+            out.append((int(row[0]), float(row[1])))
+        except (TypeError, ValueError, IndexError):
+            continue
+    return out
+
+
 def get_trade_market_context(
     *,
     symbol_raw: object | None = None,

@@ -29,11 +29,31 @@ The first on-chain market tool is Solana-first: **DEX Liquidity** defaults to So
 
 **DEX Liquidity — computed.** Several pages of pools for the token on the chosen network, pools under $1k TVL removed, both tokens must be verified on CoinGecko, then sort by 24h volume or TVL. Cache is about two minutes; refresh bypasses it. Each row has the DEX name, reserve, volume, and a GeckoTerminal link.
 
+### Alpha vs BTC — Deal Base column
+
+A per-trade skill-versus-market indicator, not a dashboard widget. Each closed row in Deal Base gets a read-only **Alpha vs BTC** cell: the trade’s side-adjusted price return (no leverage, no fees) minus the part explained by Bitcoin over the same hold.
+
+```
+α = R_trade − s · β · R_btc
+```
+
+`β` is an OLS slope of the coin’s log-returns on BTC’s log-returns in a window that ends before entry, so the hold itself does not leak into beta. The bar size matches the hold so a 30-minute scalp and a multi-day swing are not scored on the same clock:
+
+| Hold | Horizon label | Beta series |
+| --- | --- | --- |
+| &lt; 15m | scalp | Binance 1m × 500 |
+| 15m–1h | scalp | Binance 5m × 500 |
+| 1–24h | intraday | Binance 15m × 500 |
+| 1–14d | swing | CoinGecko hourly over 30d |
+| &gt; 14d | position | CoinGecko daily over 90d |
+
+Status flags stay honest when the number would mislead: `btc_pair`, `unsupported` (stables / bad pair), `too_short` (&lt; 2 minutes), `no_data`, and `low_quality` when R² &lt; 0.2 (cell greys out; beta is shown in the tooltip but not treated as reliable). Values are stored on `trades` and filled in the background after `GET /api/v1/trades`, same pattern as MFE/MAE. Short holds use Binance; swing and position holds use CoinGecko’s cached `market_chart/range`.
+
 ### AI tool hierarchy
 
 CoinGecko is added as its own rung. The assistant still has no raw MCP access. The system prompt picks the rung:
 
-1. **Deal journal** (unchanged) — `get_user_trades`, `get_trade_stats`.
+1. **Deal journal** — `get_user_trades`, `get_trade_stats` (stats now also return an **alpha-by-horizon** block: trade count, average α, share with α &gt; 0, average market part; low-R² rows are counted but kept out of the averages).
 2. **Binance spot** (unchanged) — `get_binance_market_data`.
 3. **CoinGecko product tools** (new):
    - `search_coins` — resolve a name to a `coin_id`.
@@ -43,16 +63,17 @@ CoinGecko is added as its own rung. The assistant still has no raw MCP access. T
    - `get_market_pulse` — overview, gainers, losers, ATH drawdowns, or new listings.
 4. **One escape hatch** (new) — `coingecko_verify` with `kind=coin` or `kind=global`, at most once per turn.
 
-Up to five tool rounds per reply. Journal numbers stay on the journal tools.
+Up to five tool rounds per reply. Journal numbers stay on the journal tools; Alpha vs BTC is journal-side math that CoinGecko feeds for longer holds.
 
 ## Next
 
 - **Richer AI tools.** Tighten the CoinGecko rung: fewer redundant calls, clearer routing between product tools and the escape hatch, and more post-trade checks (how a position sat versus BTC, sector, and pool depth) without opening a raw API to the model.
+- **Alpha vs BTC.** Horizon filters and a light summary strip on Deal Base; keep the metric as a column, not a chart widget.
 - **Widgets on CoinGecko.** Move market widgets that still call each venue’s own API onto CoinGecko endpoints where the coverage is good enough — prices, markets, categories, and on-chain pools — so the dashboard shares one cached client with the assistant. Venue-specific widgets (funding intervals, fee schedules) stay on the venue API until CoinGecko can replace that slice.
 
 ## Run
 
-1. Secrets live in `cryptelix_app/.env` (gitignored): the Postgres URL, `COINGECKO_API_KEY`, and `REDIS_URL` in production. Without Redis, the CoinGecko cache stays in the API process.
+1. Secrets live in `cryptelix_app/.env` (gitignored): the Postgres URL, `COINGECKO_API_KEY`, and `REDIS_URL` in production. Without Redis, the CoinGecko cache stays in the API process. Alpha vs BTC needs the columns in `cryptelix_app/sql/2026_12_trade_alpha_beta.sql` applied to Postgres before deploy.
 2. Backend, from `cryptelix_app` (dependencies in `requirements.txt`):
 
    ```bash

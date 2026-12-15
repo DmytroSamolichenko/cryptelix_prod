@@ -20,6 +20,8 @@ from sqlalchemy import (
 
     Numeric,
 
+    SmallInteger,
+
     String,
 
     Text,
@@ -132,6 +134,18 @@ class Trade(Base):
     mae_points = Column(Numeric(24, 8), nullable=True)
     mfe_percent = Column(Numeric(18, 8), nullable=True)
     mae_percent = Column(Numeric(18, 8), nullable=True)
+    # Alpha vs BTC (horizon-matched beta). NULL until background fill.
+    alpha_pct = Column(Numeric(18, 8), nullable=True)
+    beta = Column(Numeric(18, 8), nullable=True)
+    beta_r2 = Column(Numeric(10, 6), nullable=True)
+    trade_return_pct = Column(Numeric(18, 8), nullable=True)
+    btc_return_pct = Column(Numeric(18, 8), nullable=True)
+    market_return_pct = Column(Numeric(18, 8), nullable=True)
+    alpha_horizon = Column(String(16), nullable=True)
+    alpha_source = Column(String(16), nullable=True)
+    alpha_status = Column(String(16), nullable=True)
+    alpha_version = Column(SmallInteger, nullable=True)
+    alpha_computed_at = Column(DateTime(timezone=True), nullable=True)
 
 
 

@@ -28,7 +28,7 @@ BINANCE_API_FALLBACK = "https://api.binance.com"
 REQUEST_TIMEOUT_SEC = 8.0
 CACHE_TTL_SEC = 10.0
 KLINES_CACHE_TTL_SEC = 60.0
-KLINES_ALLOWED_INTERVALS = frozenset({"15m", "1h", "4h", "1d", "1w", "1M"})
+KLINES_ALLOWED_INTERVALS = frozenset({"1m", "5m", "15m", "1h", "4h", "1d", "1w", "1M"})
 KLINES_MAX_LIMIT = 500
 
 FIELD_LAST_PRICE = "last_price"

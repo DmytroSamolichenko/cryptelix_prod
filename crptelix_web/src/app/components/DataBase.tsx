@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Trash2, Download, Upload, X, Loader2, ChevronDown } from 'lucide-react';
 import { AddTradeModal } from './AddTradeModal';
 import { AddColumnModal } from './AddColumnModal';
@@ -225,6 +225,80 @@ interface ApiTrade {
   margin_mode?: string | null;
   liquidation_price?: string | null;
   custom_fields?: Record<string, unknown>;
+  alpha_pct?: string | null;
+  beta?: string | null;
+  beta_r2?: string | null;
+  trade_return_pct?: string | null;
+  btc_return_pct?: string | null;
+  market_return_pct?: string | null;
+  alpha_horizon?: string | null;
+  alpha_source?: string | null;
+  alpha_status?: string | null;
+  alpha_pending?: boolean;
+}
+
+const ALPHA_COLUMN_ID = 'alpha';
+const ALPHA_PENDING_POLL_MS = 15000;
+const ALPHA_PENDING_MAX_POLLS = 8;
+
+const ALPHA_STATUS_HINT: Record<string, string> = {
+  btc_pair: 'BTC pair — alpha vs BTC is not meaningful',
+  unsupported: 'Not measurable (stablecoin, unknown pair or missing prices)',
+  too_short: 'Trade shorter than 2 minutes',
+  no_data: 'Not enough market history to estimate beta',
+};
+
+function pctOrNull(raw: string | null | undefined): number | null {
+  if (raw == null || raw === '') return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
+}
+
+function signedPct(n: number, decimals = 2): string {
+  const s = formatNumber(n, decimals);
+  return `${n > 0 ? '+' : ''}${s}%`;
+}
+
+/** Display text, tone and tooltip for the read-only Alpha cell. */
+function alphaCell(api: ApiTrade): { text: string; tone: string; tooltip: string } {
+  if (api.alpha_pending) {
+    return { text: '…', tone: 'text-zinc-500', tooltip: 'Alpha is being calculated' };
+  }
+  const status = api.alpha_status ?? '';
+  const alpha = pctOrNull(api.alpha_pct);
+  if (alpha === null || (status !== 'ok' && status !== 'low_quality')) {
+    return {
+      text: status ? '—' : '',
+      tone: 'text-zinc-600',
+      tooltip: ALPHA_STATUS_HINT[status] ?? '',
+    };
+  }
+  const beta = pctOrNull(api.beta);
+  const r2 = pctOrNull(api.beta_r2);
+  const tradeRet = pctOrNull(api.trade_return_pct);
+  const btcRet = pctOrNull(api.btc_return_pct);
+  const market = pctOrNull(api.market_return_pct);
+  const lines = [
+    `Horizon: ${api.alpha_horizon ?? '—'} (${api.alpha_source ?? '—'})`,
+    `Trade move: ${tradeRet !== null ? signedPct(tradeRet) : '—'}`,
+    `BTC move: ${btcRet !== null ? signedPct(btcRet) : '—'}`,
+    `Beta: ${beta !== null ? formatNumber(beta, 2) : '—'} · R²: ${r2 !== null ? formatNumber(r2, 2) : '—'}`,
+    `Market part: ${market !== null ? signedPct(market) : '—'}`,
+    `Alpha: ${signedPct(alpha)}`,
+    'Price return, ex-leverage and fees',
+  ];
+  if (status === 'low_quality') {
+    lines.push('Low R²: the coin barely tracked BTC, beta is unreliable');
+  }
+  const tone =
+    status === 'low_quality'
+      ? 'text-zinc-500'
+      : alpha > 0
+        ? 'text-emerald-400'
+        : alpha < 0
+          ? 'text-red-400'
+          : 'text-zinc-200';
+  return { text: signedPct(alpha), tone, tooltip: lines.join('\n') };
 }
 
 /** Read-only futures-only columns, revealed by the Futures view toggle. */
@@ -312,6 +386,16 @@ function normalizeServerTradeJson(raw: Record<string, unknown>): ApiTrade {
     margin_mode: raw.margin_mode != null ? String(raw.margin_mode) : null,
     liquidation_price: asStr(raw.liquidation_price),
     custom_fields: (raw.custom_fields as Record<string, unknown>) ?? undefined,
+    alpha_pct: asStr(raw.alpha_pct),
+    beta: asStr(raw.beta),
+    beta_r2: asStr(raw.beta_r2),
+    trade_return_pct: asStr(raw.trade_return_pct),
+    btc_return_pct: asStr(raw.btc_return_pct),
+    market_return_pct: asStr(raw.market_return_pct),
+    alpha_horizon: asStr(raw.alpha_horizon),
+    alpha_source: asStr(raw.alpha_source),
+    alpha_status: asStr(raw.alpha_status),
+    alpha_pending: raw.alpha_pending === true,
   };
 }
 
@@ -368,6 +452,8 @@ function apiTradeToDeal(api: ApiTrade, index: number, customColumns: CustomColum
       api.liquidation_price != null && api.liquidation_price !== ''
         ? formatNumber(Number(api.liquidation_price), 4)
         : '',
+    alphaCell: alphaCell(api),
+    alphaPending: api.alpha_pending === true,
   };
 
   if (api.custom_fields) {
@@ -400,6 +486,7 @@ export function DataBase() {
       { id: 'exitPrice', name: 'Exit', type: 'number', width: 140 },
       { id: 'quantity', name: 'Quantity', type: 'number', width: 140 },
       { id: 'pnl', name: 'P&L', type: 'number', width: 140 },
+      { id: ALPHA_COLUMN_ID, name: 'Alpha vs BTC', type: 'percentage', width: 130 },
       { id: 'commission', name: 'Commission', type: 'number', width: 150 },
       { id: 'notes', name: 'Notes', type: 'text', width: 260 },
       { id: 'ai_report', name: 'AI INSIGHTS', type: 'text', width: 260 },
@@ -549,6 +636,25 @@ export function DataBase() {
     window.addEventListener('cryptelix:trades-synced', onSynced);
     return () => window.removeEventListener('cryptelix:trades-synced', onSynced);
   }, [fetchTrades]);
+
+  const alphaPollsRef = useRef(0);
+  const hasPendingAlpha = useMemo(
+    () => sheet.deals.some((d) => d.alphaPending),
+    [sheet.deals]
+  );
+
+  useEffect(() => {
+    if (!hasPendingAlpha) {
+      alphaPollsRef.current = 0;
+      return;
+    }
+    if (alphaPollsRef.current >= ALPHA_PENDING_MAX_POLLS) return;
+    const timer = window.setTimeout(() => {
+      alphaPollsRef.current += 1;
+      void fetchTrades();
+    }, ALPHA_PENDING_POLL_MS);
+    return () => window.clearTimeout(timer);
+  }, [hasPendingAlpha, sheet.deals, fetchTrades]);
 
   const activeSheet = sheet;
 
@@ -980,7 +1086,7 @@ export function DataBase() {
                           )}
                         </div>
                         <div className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-1">
-                          {!isFuturesDisplayColumn(column.id) && (
+                          {!isFuturesDisplayColumn(column.id) && column.id !== ALPHA_COLUMN_ID && (
                             <button
                               onClick={() => deleteColumn(column.id)}
                               className="text-zinc-600 opacity-0 transition-opacity hover:text-red-400 group-hover:opacity-100"
@@ -1019,7 +1125,14 @@ export function DataBase() {
                           minWidth: column.id === 'type' ? 100 : column.id === 'ai_report' ? 200 : 80,
                         }}
                       >
-                        {isFuturesDisplayColumn(column.id) ? (
+                        {column.id === ALPHA_COLUMN_ID ? (
+                          <div
+                            className={`w-full px-3 py-2.5 text-center text-[13px] font-medium tabular-nums ${deal.alphaCell?.tone ?? 'text-zinc-600'}`}
+                            title={deal.alphaCell?.tooltip || undefined}
+                          >
+                            {deal.alphaCell?.text ?? ''}
+                          </div>
+                        ) : isFuturesDisplayColumn(column.id) ? (
                           <div
                             className={getCellClassName(
                               String(deal[column.id] ?? ''),

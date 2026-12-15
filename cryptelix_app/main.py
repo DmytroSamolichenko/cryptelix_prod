@@ -117,6 +117,7 @@ from constructor_board_service import (
     upsert_board as upsert_constructor_board,
 )
 from mfe_mae_service import fill_mfe_mae_for_user, trade_mfe_mae
+from alpha_beta_service import fill_alpha_beta_for_user, needs_alpha_fill
 from models import ChatMessage as ChatMessageModel  # noqa: F401 — register ORM mapper
 from models import APIKey as APIKeyModel
 from models import BinanceWs as BinanceWsModel
@@ -994,7 +995,21 @@ def _trade_to_dict(trade: TradeModel) -> Dict[str, Any]:
             else None
         ),
         "custom_fields": trade.custom_fields or {},
+        "alpha_pct": _str_or_none(trade.alpha_pct),
+        "beta": _str_or_none(trade.beta),
+        "beta_r2": _str_or_none(trade.beta_r2),
+        "trade_return_pct": _str_or_none(trade.trade_return_pct),
+        "btc_return_pct": _str_or_none(trade.btc_return_pct),
+        "market_return_pct": _str_or_none(trade.market_return_pct),
+        "alpha_horizon": trade.alpha_horizon,
+        "alpha_source": trade.alpha_source,
+        "alpha_status": trade.alpha_status,
+        "alpha_pending": trade.closed_at is not None and trade.alpha_computed_at is None,
     }
+
+
+def _str_or_none(value: Any) -> str | None:
+    return str(value) if value is not None else None
 
 
 def _normalize_exchange_name(name: str) -> str:
@@ -1475,6 +1490,8 @@ async def get_trades(
         raise _internal_error(exc) from exc
 
     visible = [t for t in trades if not _is_legacy_raw_fill_row(t)]
+    if needs_alpha_fill(visible):
+        asyncio.create_task(run_in_threadpool(fill_alpha_beta_for_user, current_user.id))
     return [_trade_to_dict(t) for t in visible]
 
 
