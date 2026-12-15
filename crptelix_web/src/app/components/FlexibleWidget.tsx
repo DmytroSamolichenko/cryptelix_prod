@@ -53,7 +53,10 @@ function widgetHasDarkSkin(widget: Widget): boolean {
     widget.type === 'position-impact' ||
     widget.type === 'fee-comparator' ||
     widget.type === 'perp-coverage' ||
-    widget.type === 'venue-spread'
+    widget.type === 'venue-spread' ||
+    widget.type === 'market-pulse' ||
+    widget.type === 'asset-context' ||
+    widget.type === 'dex-liquidity'
   );
 }
 
@@ -446,7 +449,7 @@ function FlexibleWidgetInner({
               <div
                 className="cursor-move rounded p-1 hover:bg-zinc-800"
                 onMouseDown={handleMouseDown}
-                title="Move"
+                title="Move" aria-label="Move"
               >
                 <GripVertical className="h-3.5 w-3.5 text-zinc-400" />
               </div>
@@ -454,7 +457,7 @@ function FlexibleWidgetInner({
                 type="button"
                 onClick={() => onRemove(widget.id)}
                 className="rounded p-1 hover:bg-red-500/20"
-                title="Remove"
+                title="Remove" aria-label="Remove"
               >
                 <X className="h-3.5 w-3.5 text-zinc-400 hover:text-red-400" />
               </button>
@@ -522,7 +525,7 @@ function FlexibleWidgetInner({
               type="button"
               onClick={() => onRemove(widget.id)}
               className="absolute right-2 top-2 z-20 rounded p-1 opacity-0 transition-opacity hover:bg-red-500/20 group-hover:opacity-100"
-              title="Remove"
+              title="Remove" aria-label="Remove"
             >
               <X className="h-4 w-4 text-gray-500 hover:text-red-400" />
             </button>

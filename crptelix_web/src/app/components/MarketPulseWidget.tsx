@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
-
 import { apiFetch } from '../lib/apiClient';
+import { Chip, CoinAvatar, RefreshButton, MwShell, mw } from './marketWidgetUi';
 
 export type MarketPulseTab = 'gainers' | 'losers' | 'ath' | 'new';
 
@@ -147,93 +146,65 @@ export function MarketPulseWidget({ initialData, onPersistPrefs }: MarketPulseWi
         : '24h among top ~300 by mcap · CoinGecko Pro · cached ~15m';
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2 p-1 text-xs text-gray-300">
-      <div className="flex flex-wrap items-center gap-1">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`rounded border px-2 py-1 text-[11px] ${
-              tab === t.id
-                ? 'border-yellow-500/50 bg-yellow-500/10 text-yellow-400'
-                : 'border-zinc-700 bg-zinc-900 text-gray-400 hover:border-zinc-500 hover:text-white'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => void load()}
-          className="ml-auto inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-gray-400 hover:border-zinc-500 hover:text-white"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-        </button>
+    <MwShell>
+      <div className="flex items-center gap-1.5">
+        <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+          {TABS.map((t) => (
+            <Chip key={t.id} active={tab === t.id} onClick={() => setTab(t.id)}>
+              {t.label}
+            </Chip>
+          ))}
+        </div>
+        <RefreshButton loading={loading} onClick={() => void load()} />
       </div>
 
       {copied && (
-        <div className="rounded border border-yellow-500/30 bg-yellow-500/10 px-2 py-1 text-[10px] text-yellow-300">
+        <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/[0.08] px-3 py-1.5 text-[1em] text-yellow-300">
           Copied {copied} — paste in Asset Context search
         </div>
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {error && (
-          <div className="rounded border border-red-500/30 bg-red-500/10 px-2 py-2 text-[11px] text-red-300">
-            {error}
-          </div>
-        )}
+        {error && <div className={mw.error}>{error}</div>}
         {!error && loading && !payload && (
-          <div className="flex h-24 items-center justify-center text-gray-500">Loading…</div>
+          <div className="flex h-24 items-center justify-center text-zinc-500">Loading…</div>
         )}
         {!error && payload && (
-          <ul className="flex flex-col gap-0.5">
-            {payload.rows.length === 0 && (
-              <li className="px-1 py-3 text-center text-gray-500">No rows</li>
-            )}
+          <ul className="flex flex-col gap-1">
+            {payload.rows.length === 0 && <li className={mw.empty}>No rows</li>}
             {payload.rows.map((row, idx) => {
-              const metricPositive = row.metric != null && row.metric >= 0;
               const metricClass =
                 row.metric == null
-                  ? 'text-gray-500'
-                  : tab === 'ath' || tab === 'losers' || !metricPositive
-                    ? row.metric < 0
-                      ? 'text-red-400'
-                      : 'text-emerald-400'
-                    : 'text-emerald-400';
+                  ? 'text-zinc-500'
+                  : row.metric < 0
+                    ? mw.neg
+                    : mw.pos;
               return (
                 <li key={`${row.coin_id}-${idx}`}>
                   <button
                     type="button"
                     onClick={() => void copyForContext(row)}
-                    className="flex w-full items-center gap-2 rounded px-1.5 py-1.5 text-left hover:bg-zinc-900/80"
+                    className="flex w-full items-center gap-3 rounded-lg border border-transparent px-2.5 py-2 text-left transition-colors hover:border-zinc-800 hover:bg-[#111] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-yellow-500/50"
                     title="Copy ticker for Asset Context"
                   >
-                    {row.thumb ? (
-                      <img
-                        src={row.thumb}
-                        alt=""
-                        className="h-5 w-5 rounded-full bg-zinc-800"
-                        width={20}
-                        height={20}
-                      />
-                    ) : (
-                      <div className="h-5 w-5 rounded-full bg-zinc-800" />
-                    )}
+                    <CoinAvatar src={row.thumb} size={24} label={row.symbol} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[11px] font-medium text-white">
-                        {row.symbol}
-                        <span className="font-normal text-gray-500"> · {row.name}</span>
+                      <span className="flex items-baseline gap-1.5 truncate">
+                        <span className="text-[1.083em] font-medium text-[#e8e4d9]">
+                          {row.symbol}
+                        </span>
+                        <span className="truncate text-[1em] text-zinc-500">{row.name}</span>
                       </span>
                       {row.market_cap_rank != null && (
-                        <span className="text-[10px] text-gray-600">#{row.market_cap_rank}</span>
+                        <span className="text-[0.917em] tabular-nums text-zinc-500">
+                          #{row.market_cap_rank}
+                        </span>
                       )}
                     </span>
-                    <span className={`shrink-0 tabular-nums text-[11px] ${metricClass}`}>
-                      {tab === 'new'
-                        ? formatListed(row.activated_at)
-                        : formatPct(row.metric)}
+                    <span
+                      className={`shrink-0 text-[1.083em] font-medium tabular-nums ${metricClass}`}
+                    >
+                      {tab === 'new' ? formatListed(row.activated_at) : formatPct(row.metric)}
                     </span>
                   </button>
                 </li>
@@ -243,9 +214,7 @@ export function MarketPulseWidget({ initialData, onPersistPrefs }: MarketPulseWi
         )}
       </div>
 
-      <p className="border-t border-zinc-800 pt-1.5 text-[10px] leading-snug text-gray-600">
-        {footnote}
-      </p>
-    </div>
+      <p className={mw.footnote}>{footnote}</p>
+    </MwShell>
   );
 }

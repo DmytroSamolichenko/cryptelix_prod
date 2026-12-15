@@ -117,7 +117,7 @@ export function AddColumnModal({ onClose, onAdd }: AddColumnModalProps) {
                   type="button"
                   onClick={handleAdd}
                   disabled={!name.trim()}
-                  className="flex-1 px-4 py-2.5 rounded-xl bg-yellow-500 text-sm font-semibold text-black hover:bg-yellow-400 disabled:bg-zinc-700 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors"
+                  className="flex-1 px-4 py-2.5 rounded-xl bg-yellow-500 text-sm font-semibold text-black hover:bg-yellow-400 disabled:bg-zinc-700 disabled:text-zinc-300 disabled:cursor-not-allowed transition-colors"
                 >
                   Add Column
                 </button>

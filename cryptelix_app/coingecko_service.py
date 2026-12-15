@@ -629,6 +629,30 @@ def _fetch_new_coins() -> dict[str, Any]:
         if len(rows) >= PULSE_ROW_LIMIT:
             break
 
+    # /coins/list/new carries no images; look them up so the rows show coin icons.
+    if rows:
+        try:
+            markets = _http_get_json(
+                "/coins/markets",
+                {
+                    "vs_currency": "usd",
+                    "ids": ",".join(r["coin_id"] for r in rows),
+                    "per_page": str(len(rows)),
+                    "page": "1",
+                    "sparkline": "false",
+                },
+            )
+            if isinstance(markets, list):
+                images = {
+                    m.get("id"): m.get("image")
+                    for m in markets
+                    if isinstance(m, dict) and m.get("image")
+                }
+                for r in rows:
+                    r["thumb"] = images.get(r["coin_id"]) or r.get("thumb")
+        except Exception:  # icons are cosmetic; never fail the tab because of them
+            pass
+
     body = {
         "rows": rows,
         "fetched_at": datetime.now(timezone.utc).isoformat(),

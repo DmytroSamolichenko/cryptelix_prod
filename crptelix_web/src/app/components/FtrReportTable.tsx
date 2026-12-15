@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { apiFetch } from '../lib/apiClient';
 import { useTradesSynced } from '../lib/useTradesSynced';
+import { FluidShell, FluidScroll } from './marketWidgetUi';
 
 export interface FtrReportPayload {
   total_profit_gross_minus_loss: number;
@@ -314,10 +315,10 @@ function FtrMetricRow({ label, value, isPositive, isNegative, onSpawn }: FtrMetr
       title={label}
       className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-[3px] transition-colors hover:bg-white/[0.04]"
     >
-      <span className="truncate text-[12px] text-zinc-500">{SHORT_LABEL[label] ?? label}</span>
+      <span className="truncate text-[1em] text-zinc-500">{SHORT_LABEL[label] ?? label}</span>
       <div className="flex shrink-0 items-center gap-1">
         <span
-          className={`flex items-center gap-1 text-[13px] font-semibold tabular-nums ${
+          className={`flex items-center gap-1 text-[1.083em] font-semibold tabular-nums ${
             isPositive ? 'text-green-400' : isNegative ? 'text-red-400' : 'text-[#e8e4d9]'
           }`}
         >
@@ -335,7 +336,7 @@ function FtrMetricRow({ label, value, isPositive, isNegative, onSpawn }: FtrMetr
             e.stopPropagation();
             onSpawn();
           }}
-          className="-mr-1 rounded p-0.5 text-zinc-600 opacity-0 transition-[opacity,color] hover:text-zinc-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400/60 group-hover:opacity-100"
+          className="-mr-1 rounded p-0.5 text-zinc-500 opacity-0 transition-[opacity,color] hover:text-zinc-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400/60 group-hover:opacity-100"
           title={`Open ${SHORT_LABEL[label] ?? label} as a widget`}
           aria-label={`Open ${SHORT_LABEL[label] ?? label} as a widget`}
         >
@@ -394,16 +395,16 @@ export function FtrLiveMetricCard({
   const color = isPositive ? '#22c55e' : isNegative ? '#ef4444' : '#fafafa';
 
   return (
-    <div className="flex h-full min-h-0 flex-col items-center justify-center overflow-hidden px-3 py-2">
+    <FluidShell className="flex h-full min-h-0 flex-col items-center justify-center overflow-hidden px-3 py-2">
       <div
-        className="flex max-w-full items-center justify-center gap-2 text-center text-xl font-bold leading-tight"
+        className="flex max-w-full items-center justify-center gap-2 text-center text-[1.667em] font-bold leading-tight"
         style={{ color }}
       >
         {isPositive && <TrendingUp className="h-7 w-7 shrink-0" aria-hidden />}
         {isNegative && <TrendingDown className="h-7 w-7 shrink-0" aria-hidden />}
         <span className="min-w-0 break-words">{value}</span>
       </div>
-    </div>
+    </FluidShell>
   );
 }
 
@@ -434,7 +435,7 @@ export function FtrReportTable({ onExtractMetric }: FtrReportTableProps) {
 
   if (rows.length === 0) {
     return (
-      <div className="flex h-24 items-center justify-center text-xs text-zinc-500">
+      <div className="flex h-24 items-center justify-center text-[1em] text-zinc-500">
         No report data yet
       </div>
     );
@@ -449,7 +450,7 @@ export function FtrReportTable({ onExtractMetric }: FtrReportTableProps) {
     : SECTIONS;
 
   return (
-    <div className="@container pb-1">
+    <FluidScroll className="@container pb-1">
       <div className="columns-1 gap-2 @min-[420px]:columns-2 @min-[640px]:columns-3">
         {sections.map((section) => {
           const items = section.labels
@@ -467,7 +468,7 @@ export function FtrReportTable({ onExtractMetric }: FtrReportTableProps) {
               }`}
             >
               <h4
-                className={`px-3 pb-0.5 pt-1.5 text-[11px] font-semibold uppercase leading-4 tracking-wider ${TONE_TITLE[section.tone]}`}
+                className={`px-3 pb-0.5 pt-1.5 text-[0.917em] font-semibold uppercase leading-4 tracking-wider ${TONE_TITLE[section.tone]}`}
               >
                 {section.title}
               </h4>
@@ -489,6 +490,6 @@ export function FtrReportTable({ onExtractMetric }: FtrReportTableProps) {
           );
         })}
       </div>
-    </div>
+    </FluidScroll>
   );
 }

@@ -363,7 +363,7 @@ export function AddTradeModal({ onClose, onCreated, customColumns = [] }: AddTra
             <button
               type="submit"
               disabled={submitting}
-              className="flex-1 px-4 py-2 bg-yellow-500 hover:bg-yellow-600 disabled:bg-zinc-700 disabled:text-gray-500 text-black font-semibold rounded-lg transition-all disabled:cursor-not-allowed text-sm"
+              className="flex-1 px-4 py-2 bg-yellow-500 hover:bg-yellow-600 disabled:bg-zinc-700 disabled:text-zinc-300 text-black font-semibold rounded-lg transition-all disabled:cursor-not-allowed text-sm"
             >
               {submitting ? 'Saving...' : 'Save Trade'}
             </button>

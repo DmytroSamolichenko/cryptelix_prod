@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, RefreshCw, Search, X } from 'lucide-react';
 
 import { apiFetch } from '../lib/apiClient';
+import { FluidShell } from './marketWidgetUi';
 
 type CoverageVenue = 'phoenix' | 'backpack' | 'pacifica';
 
@@ -173,7 +174,7 @@ export function PerpCoverageWidget({
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400/60';
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2 p-1 text-xs text-zinc-300">
+    <FluidShell className="flex h-full min-h-0 flex-col gap-2 p-1 text-[1em] text-zinc-300">
       <form
         className="flex flex-wrap items-center gap-2"
         onSubmit={(e) => {
@@ -202,13 +203,13 @@ export function PerpCoverageWidget({
             autoCapitalize="characters"
             placeholder="BTC, SOL, TSLA…"
             aria-label="Base symbol"
-            className="h-9 w-full rounded-xl border border-zinc-800 bg-zinc-950 pl-9 pr-3 text-[13px] text-[#e8e4d9] caret-yellow-400 outline-none transition-colors placeholder:text-zinc-500 hover:border-zinc-700 focus:border-yellow-500/60 focus:ring-2 focus:ring-yellow-500/15 selection:bg-yellow-400/25"
+            className="h-9 w-full rounded-xl border border-zinc-800 bg-zinc-950 pl-9 pr-3 text-[1.083em] text-[#e8e4d9] caret-yellow-400 outline-none transition-colors placeholder:text-zinc-500 hover:border-zinc-700 focus:border-yellow-500/60 focus:ring-2 focus:ring-yellow-500/15 selection:bg-yellow-400/25"
             title="Base symbol only (letters/digits)"
           />
         </div>
         <button
           type="submit"
-          className={`h-9 shrink-0 rounded-xl bg-yellow-400 px-4 text-[13px] font-semibold text-zinc-950 transition-colors hover:bg-yellow-300 ${focusRing}`}
+          className={`h-9 shrink-0 rounded-xl bg-yellow-400 px-4 text-[1.083em] font-semibold text-zinc-950 transition-colors hover:bg-yellow-300 ${focusRing}`}
         >
           Check
         </button>
@@ -224,7 +225,7 @@ export function PerpCoverageWidget({
       </form>
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="shrink-0 text-[11px] uppercase tracking-wider text-zinc-600">Venues</span>
+        <span className="shrink-0 text-[0.917em] uppercase tracking-wider text-zinc-500">Venues</span>
         <div
           className="inline-flex max-w-full flex-wrap gap-0.5 rounded-xl border border-zinc-800 bg-zinc-950 p-0.5"
           role="group"
@@ -238,7 +239,7 @@ export function PerpCoverageWidget({
                 type="button"
                 onClick={() => toggleVenue(v)}
                 aria-pressed={on}
-                className={`rounded-[10px] px-2.5 py-1 text-xs transition-colors ${
+                className={`rounded-[10px] px-2.5 py-1 text-[1em] transition-colors ${
                   on
                     ? 'bg-yellow-400/15 font-medium text-yellow-400'
                     : 'text-zinc-500 hover:text-zinc-300'
@@ -253,7 +254,7 @@ export function PerpCoverageWidget({
 
       <div className="min-h-0 flex-1 overflow-auto">
         {error && (
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300">
+          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[0.917em] text-rose-300">
             {error}
           </div>
         )}
@@ -261,9 +262,9 @@ export function PerpCoverageWidget({
         {!error && data && (
           <div className="flex min-h-full flex-col gap-2">
             <div className="flex items-center justify-between gap-2 px-0.5">
-              <span className="text-lg font-semibold leading-6 text-[#f5f1e6]">{rowBase}</span>
+              <span className="text-[1.5em] font-semibold leading-6 text-[#f5f1e6]">{rowBase}</span>
               <span
-                className={`rounded-md border px-2 py-0.5 text-[11px] font-medium tabular-nums ${
+                className={`rounded-md border px-2 py-0.5 text-[0.917em] font-medium tabular-nums ${
                   listedCount > 0
                     ? 'border-green-500/30 text-green-400'
                     : 'border-zinc-800 text-zinc-500'
@@ -285,16 +286,16 @@ export function PerpCoverageWidget({
                         : 'border-zinc-800 bg-zinc-950/60'
                     }`}
                   >
-                    <span className="text-[13px] font-medium text-[#e8e4d9]">
+                    <span className="text-[1.083em] font-medium text-[#e8e4d9]">
                       {VENUE_LABEL[v] ?? v}
                     </span>
                     {ok ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-md border border-green-500/30 bg-green-500/10 px-2 py-0.5 text-xs font-medium text-green-400">
+                      <span className="inline-flex items-center gap-1.5 rounded-md border border-green-500/30 bg-green-500/10 px-2 py-0.5 text-[1em] font-medium text-green-400">
                         <Check className="h-3.5 w-3.5" aria-hidden />
                         Listed
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 rounded-md border border-zinc-800 px-2 py-0.5 text-xs text-zinc-500">
+                      <span className="inline-flex items-center gap-1.5 rounded-md border border-zinc-800 px-2 py-0.5 text-[1em] text-zinc-500">
                         <X className="h-3.5 w-3.5" aria-hidden />
                         Not listed
                       </span>
@@ -314,17 +315,17 @@ export function PerpCoverageWidget({
           Object.entries(data.errors).map(([v, msg]) => (
             <div
               key={v}
-              className="mt-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-200"
+              className="mt-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[0.917em] text-amber-200"
             >
               {VENUE_LABEL[v as CoverageVenue] ?? v}: {msg}
             </div>
           ))}
       </div>
 
-      <p className="border-t border-zinc-900 pt-1.5 text-[11px] leading-snug text-zinc-600">
+      <p className="border-t border-zinc-900 pt-1.5 text-[0.917em] leading-snug text-zinc-500">
         Type any base · public market lists · educational
         {data?.fetched_at ? ` · ${new Date(data.fetched_at).toLocaleTimeString()}` : ''}
       </p>
-    </div>
+    </FluidShell>
   );
 }

@@ -826,7 +826,7 @@ export function PriceChartWidget() {
 
       {ohlc && !tight && (
         <p
-          className="shrink-0 whitespace-nowrap font-mono text-[10px] leading-none"
+          className="shrink-0 whitespace-nowrap font-mono text-[11px] leading-none"
           style={{ color: ohlcUp ? WIN : LOSS }}
         >
           {base}

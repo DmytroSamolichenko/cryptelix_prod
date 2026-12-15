@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Copy, ExternalLink, RefreshCw, Search } from 'lucide-react';
+import { Copy, ExternalLink, Search } from 'lucide-react';
 
 import { apiFetch } from '../lib/apiClient';
+import { Chip, CoinAvatar, RefreshButton, Tile, MwShell, mw } from './marketWidgetUi';
+import { Dropdown } from './WidgetDropdown';
 
 export type DexNetwork = 'solana' | 'eth' | 'base' | 'bsc' | 'arbitrum';
 export type DexSort = 'volume' | 'tvl';
@@ -322,11 +324,11 @@ export function DexLiquidityWidget({ initialData, onPersistPrefs }: DexLiquidity
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2 p-1 text-xs text-gray-300">
-      <div className="flex flex-wrap items-center gap-1.5">
+    <MwShell>
+      <div className="flex items-center gap-1.5">
         <div ref={wrapRef} className="relative min-w-0 flex-1">
-          <div className="flex items-center gap-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 focus-within:border-yellow-500/50">
-            <Search className="h-3.5 w-3.5 shrink-0 text-gray-500" />
+          <div className={mw.input}>
+            <Search className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
             <input
               type="text"
               value={query}
@@ -347,16 +349,16 @@ export function DexLiquidityWidget({ initialData, onPersistPrefs }: DexLiquidity
                   selectHit(hits[0]);
                 }
               }}
-              className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-gray-600"
+              className="min-w-0 flex-1 bg-transparent text-[1.083em] text-[#e8e4d9] outline-none placeholder:text-zinc-500"
             />
           </div>
           {searchOpen && query.length > 0 && (
-            <div className="absolute left-0 right-0 top-full z-20 mt-1 max-h-44 overflow-y-auto rounded border border-zinc-700 bg-zinc-950 shadow-lg">
+            <div className={mw.menu}>
               {searchLoading && (
-                <div className="px-2 py-2 text-[11px] text-gray-500">Searching…</div>
+                <div className="px-2.5 py-2 text-[1em] text-zinc-500">Searching…</div>
               )}
               {!searchLoading && hits.length === 0 && (
-                <div className="px-2 py-2 text-[11px] text-gray-500">No matches</div>
+                <div className="px-2.5 py-2 text-[1em] text-zinc-500">No matches</div>
               )}
               {!searchLoading &&
                 hits.map((hit) => (
@@ -364,230 +366,172 @@ export function DexLiquidityWidget({ initialData, onPersistPrefs }: DexLiquidity
                     key={hit.coin_id}
                     type="button"
                     onClick={() => selectHit(hit)}
-                    className="flex w-full items-center gap-2 px-2 py-1.5 text-left hover:bg-zinc-900"
+                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left hover:bg-[#161616]"
                   >
-                    <span className="min-w-0 flex-1 truncate text-[11px] text-white">
+                    <span className="min-w-0 flex-1 truncate text-[1em] text-[#e8e4d9]">
                       {hit.name}
-                      <span className="text-gray-500"> · {hit.symbol}</span>
+                      <span className="text-zinc-500"> · {hit.symbol}</span>
                     </span>
                   </button>
                 ))}
             </div>
           )}
         </div>
-        <select
+        <Dropdown<DexNetwork>
+          title="Network"
           value={network}
-          onChange={(e) => setNetwork(e.target.value as DexNetwork)}
-          className="rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-white outline-none focus:border-yellow-500/50"
-        >
-          {NETWORKS.map((n) => (
-            <option key={n.id} value={n.id}>
-              {n.label}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
+          onChange={setNetwork}
+          options={NETWORKS.map((n) => ({ value: n.id, label: n.label }))}
+        />
+        <RefreshButton
+          loading={loading}
           onClick={() => void fetchLiquidity({ fresh: true })}
-          className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-gray-400 hover:border-zinc-500 hover:text-white"
-          title="Force refresh"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-        </button>
+          title="Force refresh" aria-label="Force refresh"
+        />
       </div>
 
-      <div className="flex flex-wrap items-center gap-1">
+      <div className="flex flex-wrap gap-1.5">
         {QUICK_COINS.map((c) => (
-          <button
-            key={c.coinId}
-            type="button"
-            onClick={() => pickQuick(c)}
-            className={`rounded border px-1.5 py-0.5 text-[10px] ${
-              coinId === c.coinId
-                ? 'border-yellow-500/40 bg-yellow-500/10 text-yellow-400'
-                : 'border-zinc-800 bg-zinc-950 text-gray-500 hover:border-zinc-600 hover:text-gray-300'
-            }`}
-          >
+          <Chip key={c.coinId} small active={coinId === c.coinId} onClick={() => pickQuick(c)}>
             {c.symbol}
-          </button>
+          </Chip>
         ))}
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => setSort('volume')}
-          className={`rounded border px-2 py-0.5 text-[10px] ${
-            sort === 'volume'
-              ? 'border-yellow-500/40 bg-yellow-500/10 text-yellow-400'
-              : 'border-zinc-800 text-gray-500'
-          }`}
-        >
+        <Chip small active={sort === 'volume'} onClick={() => setSort('volume')}>
           Volume
-        </button>
-        <button
-          type="button"
-          onClick={() => setSort('tvl')}
-          className={`rounded border px-2 py-0.5 text-[10px] ${
-            sort === 'tvl'
-              ? 'border-yellow-500/40 bg-yellow-500/10 text-yellow-400'
-              : 'border-zinc-800 text-gray-500'
-          }`}
-        >
+        </Chip>
+        <Chip small active={sort === 'tvl'} onClick={() => setSort('tvl')}>
           TVL
-        </button>
-        <label className="ml-auto inline-flex cursor-pointer items-center gap-1.5 text-[10px] text-gray-400">
+        </Chip>
+        <label className="ml-auto inline-flex cursor-pointer items-center gap-2 text-[1em] text-zinc-500 hover:text-zinc-300">
           <input
             type="checkbox"
             checked={!verifiedOnly}
             onChange={(e) => setVerifiedOnly(!e.target.checked)}
-            className="rounded border-zinc-600"
+            className="h-3.5 w-3.5 accent-yellow-500"
           />
           Show unverified
         </label>
       </div>
 
       {copied && (
-        <div className="rounded border border-yellow-500/30 bg-yellow-500/10 px-2 py-1 text-[10px] text-yellow-300">
+        <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/[0.08] px-3 py-1.5 text-[1em] text-yellow-300">
           Copied {copied}
         </div>
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {error && (
-          <div className="rounded border border-red-500/30 bg-red-500/10 px-2 py-2 text-[11px] text-red-300">
-            {error}
-          </div>
-        )}
+        {error && <div className={mw.error}>{error}</div>}
         {!error && loading && !data && (
-          <div className="flex h-24 items-center justify-center text-gray-500">Loading…</div>
+          <div className="flex h-24 items-center justify-center text-zinc-500">Loading…</div>
         )}
         {!error && data && (
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-2">
-              {data.image ? (
-                <img
-                  src={data.image}
-                  alt=""
-                  className="h-7 w-7 rounded-full bg-zinc-800"
-                  width={28}
-                  height={28}
-                />
-              ) : (
-                <div className="h-7 w-7 rounded-full bg-zinc-800" />
-              )}
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-3">
+              <CoinAvatar src={data.image} size={36} label={data.symbol} />
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium text-white">
+                <div className="truncate text-[1.25em] font-medium text-[#f5f1e6]">
                   {data.name || data.symbol}
                 </div>
-                <div className="flex items-center gap-1 truncate text-[10px] text-gray-500">
-                  <span>{data.network}</span>
-                  <span>·</span>
+                <div className="flex items-center gap-1.5 text-[1em] text-zinc-500">
+                  <span className="capitalize">{data.network}</span>
+                  <span aria-hidden>·</span>
                   <span className="font-mono">{data.token_address.slice(0, 6)}…</span>
                   <button
                     type="button"
-                    className="rounded p-0.5 text-gray-500 hover:text-white"
-                    title="Copy token address"
+                    className="rounded p-1.5 text-zinc-500 transition-colors hover:text-zinc-200"
+                    title="Copy token address" aria-label="Copy token address"
                     onClick={() => void copyText(data.token_address, 'token')}
                   >
-                    <Copy className="h-3 w-3" />
+                    <Copy className="h-3.5 w-3.5" />
                   </button>
                   {data.geckoterminal_token_url && (
                     <a
                       href={data.geckoterminal_token_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="rounded p-0.5 text-gray-500 hover:text-yellow-400"
-                      title="Open on GeckoTerminal"
+                      className="rounded p-1.5 text-zinc-500 transition-colors hover:text-yellow-400"
+                      title="Open on GeckoTerminal" aria-label="Open on GeckoTerminal"
                     >
-                      <ExternalLink className="h-3 w-3" />
+                      <ExternalLink className="h-3.5 w-3.5" />
                     </a>
                   )}
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5 text-[10px]">
-              <div className="rounded border border-zinc-800 bg-zinc-950/80 px-2 py-1.5">
-                <div className="text-gray-500">Shown liquidity</div>
-                <div className="mt-0.5 tabular-nums text-yellow-400/90">
-                  {formatUsd(data.pools_reserve_usd)}
-                </div>
-              </div>
-              <div className="rounded border border-zinc-800 bg-zinc-950/80 px-2 py-1.5">
-                <div className="text-gray-500">Shown vol 24h</div>
-                <div className="mt-0.5 tabular-nums text-gray-200">
-                  {formatUsd(data.pools_volume_24h_usd)}
-                </div>
-              </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Tile
+                label="Shown liquidity"
+                value={formatUsd(data.pools_reserve_usd)}
+                valueClass={mw.accent}
+              />
+              <Tile label="Shown vol 24h" value={formatUsd(data.pools_volume_24h_usd)} />
             </div>
 
-            <ul className="flex flex-col gap-1">
+            <ul className="flex flex-col gap-2">
               {data.pools.length === 0 && (
-                <li className="px-1 py-3 text-center text-gray-500">
-                  {verifiedOnly ? 'No verified pools' : 'No pools'}
-                </li>
+                <li className={mw.empty}>{verifiedOnly ? 'No verified pools' : 'No pools'}</li>
               )}
               {data.pools.map((pool) => (
-                <li
-                  key={pool.pool_address}
-                  className="rounded border border-zinc-800/80 bg-zinc-950/60 px-2 py-1.5"
-                >
-                  <div className="flex items-start gap-2">
+                <li key={pool.pool_address} className={mw.row}>
+                  <div className="flex items-start gap-3">
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <a
                           href={gtPoolUrl(String(data.network), pool.pool_address)}
                           target="_blank"
                           rel="noreferrer"
-                          className="truncate text-[11px] text-white hover:text-yellow-400"
+                          className="truncate text-[1.083em] font-medium text-[#e8e4d9] transition-colors hover:text-yellow-400"
                         >
                           {pool.name}
                         </a>
                         {pool.fee_pct != null && (
-                          <span className="rounded bg-zinc-800 px-1 py-0.5 text-[9px] text-gray-300">
+                          <span className="rounded bg-zinc-800/80 px-1.5 py-0.5 text-[0.917em] text-zinc-400">
                             {pool.fee_pct}%
                           </span>
                         )}
                         {!pool.verified && (
-                          <span className="rounded bg-amber-500/15 px-1 py-0.5 text-[9px] text-amber-300">
+                          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[0.917em] text-amber-300">
                             unverified
                           </span>
                         )}
                       </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10px] text-gray-500">
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.917em] text-zinc-500">
                         <span>{pool.dex || 'DEX'}</span>
-                        <span>px {formatPrice(pool.price_usd)}</span>
-                        <span>vol/tvl {formatRatio(pool.vol_tvl)}</span>
-                        <span>
+                        <span className="tabular-nums">px {formatPrice(pool.price_usd)}</span>
+                        <span className="tabular-nums">vol/tvl {formatRatio(pool.vol_tvl)}</span>
+                        <span className="tabular-nums">
                           B/S {pool.buys_24h ?? '—'}/{pool.sells_24h ?? '—'}
                         </span>
                       </div>
                     </div>
                     <div className="shrink-0 text-right">
-                      <div className="tabular-nums text-[11px] text-yellow-400/90">
+                      <div className="text-[1.083em] font-medium tabular-nums text-yellow-400">
                         {formatUsd(pool.reserve_usd)}
                       </div>
-                      <div className="tabular-nums text-[10px] text-gray-500">
+                      <div className="text-[0.917em] tabular-nums text-zinc-500">
                         vol {formatUsd(pool.volume_24h_usd)}
                       </div>
-                      <div className="mt-0.5 flex justify-end gap-0.5">
+                      <div className="mt-1 flex justify-end gap-1">
                         <button
                           type="button"
-                          className="rounded p-0.5 text-gray-600 hover:text-white"
-                          title="Copy pool address"
+                          className="rounded p-1.5 text-zinc-500 transition-colors hover:text-zinc-200"
+                          title="Copy pool address" aria-label="Copy pool address"
                           onClick={() => void copyText(pool.pool_address, 'pool')}
                         >
-                          <Copy className="h-3 w-3" />
+                          <Copy className="h-3.5 w-3.5" />
                         </button>
                         <a
                           href={gtPoolUrl(String(data.network), pool.pool_address)}
                           target="_blank"
                           rel="noreferrer"
-                          className="rounded p-0.5 text-gray-600 hover:text-yellow-400"
-                          title="Open pool"
+                          className="rounded p-1.5 text-zinc-500 transition-colors hover:text-yellow-400"
+                          title="Open pool" aria-label="Open pool"
                         >
-                          <ExternalLink className="h-3 w-3" />
+                          <ExternalLink className="h-3.5 w-3.5" />
                         </a>
                       </div>
                     </div>
@@ -599,9 +543,9 @@ export function DexLiquidityWidget({ initialData, onPersistPrefs }: DexLiquidity
         )}
       </div>
 
-      <p className="border-t border-zinc-800 pt-1.5 text-[10px] leading-snug text-gray-600">
+      <p className={mw.footnote}>
         Min TVL $1k · verified = both tokens on CG · cache ~2m · Refresh = fresh
       </p>
-    </div>
+    </MwShell>
   );
 }

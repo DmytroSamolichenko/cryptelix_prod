@@ -320,3 +320,27 @@
   letter-spacing: 0.12em;
   -webkit-font-smoothing: antialiased;
 }
+
+/* Fluid widgets: type and spacing scale with the widget box (width and height). */
+.mw-fluid {
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.mw-fluid > .mw-root {
+  /* 12px at ~360x420, grows toward 22px as the widget is enlarged. */
+  font-size: clamp(12px, min(3.4cqw, 3.1cqh), 22px);
+  /* Tailwind spacing (p-*, gap-*, h-*, w-*) follows the font size: 4px unit at 12px. */
+  --spacing: 0.3333em;
+}
+
+/* Fluid scrolling lists (no fixed height): scale with width only. */
+.mw-fluid-w {
+  container-type: inline-size;
+  width: 100%;
+}
+.mw-fluid-w > .mw-root-w {
+  font-size: clamp(12px, 1.9cqw, 15px);
+  --spacing: 0.3333em;
+}

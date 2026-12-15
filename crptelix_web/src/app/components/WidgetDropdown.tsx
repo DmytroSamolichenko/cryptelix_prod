@@ -27,6 +27,8 @@ export function Dropdown<T extends string>({
 }) {
   const [open, setOpen] = useState(false);
   const [rect, setRect] = useState<DOMRect | null>(null);
+  /** Font size of the surrounding widget, so the portaled menu scales with it. */
+  const [unit, setUnit] = useState(12);
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const current = options.find((o) => o.value === value) ?? options[0];
@@ -59,11 +61,16 @@ export function Dropdown<T extends string>({
   }, [open]);
 
   const toggle = () => {
-    if (!open && btnRef.current) setRect(btnRef.current.getBoundingClientRect());
+    if (!open && btnRef.current) {
+      setRect(btnRef.current.getBoundingClientRect());
+      const host = btnRef.current.parentElement ?? btnRef.current;
+      setUnit(parseFloat(getComputedStyle(host).fontSize) || 12);
+    }
     setOpen((o) => !o);
   };
 
-  const menuHeight = Math.min(options.length * 36 + 8, 248);
+  const menuMax = Math.round((248 * unit) / 12);
+  const menuHeight = Math.min(Math.round((options.length * 36 * unit) / 12) + 8, menuMax);
   const flip = rect != null && rect.bottom + menuHeight + 12 > window.innerHeight;
 
   return (
@@ -76,7 +83,7 @@ export function Dropdown<T extends string>({
         aria-expanded={open}
         disabled={disabled}
         onClick={toggle}
-        className={`inline-flex min-w-0 shrink items-center gap-2 rounded-xl border bg-zinc-950 px-3 py-1.5 text-[13px] font-medium text-[#e8e4d9] outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+        className={`inline-flex min-w-0 shrink items-center gap-2 rounded-xl border bg-zinc-950 px-3 py-1.5 text-[1.083em] font-medium text-[#e8e4d9] outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
           open ? 'border-yellow-500/60' : 'border-zinc-800 hover:border-zinc-700'
         } focus-visible:border-yellow-500/60`}
       >
@@ -98,7 +105,9 @@ export function Dropdown<T extends string>({
               position: 'fixed',
               left: rect.left,
               minWidth: Math.max(rect.width, 150),
-              maxHeight: 248,
+              maxHeight: menuMax,
+              fontSize: unit,
+              ['--spacing' as string]: '0.3333em',
               ...(flip ? { bottom: window.innerHeight - rect.top + 6 } : { top: rect.bottom + 6 }),
             }}
             className="z-[9999] overflow-y-auto rounded-xl border border-yellow-900/40 bg-[#0c0c0c] p-1 shadow-[0_12px_32px_rgba(0,0,0,0.6)]"
@@ -116,7 +125,7 @@ export function Dropdown<T extends string>({
                     onChange(o.value);
                     setOpen(false);
                   }}
-                  className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                  className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[1.083em] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                     selected
                       ? 'bg-yellow-400/10 text-yellow-400'
                       : 'text-zinc-300 hover:bg-white/5 hover:text-white disabled:hover:bg-transparent'
@@ -124,7 +133,7 @@ export function Dropdown<T extends string>({
                 >
                   <span className="flex-1 font-medium">{o.label}</span>
                   {o.hint && (
-                    <span className="rounded-md border border-zinc-800 px-1.5 text-[10px] text-zinc-500">
+                    <span className="rounded-md border border-zinc-800 px-1.5 text-[0.917em] text-zinc-500">
                       {o.hint}
                     </span>
                   )}

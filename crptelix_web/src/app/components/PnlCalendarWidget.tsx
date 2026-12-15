@@ -110,7 +110,7 @@ export function PnlCalendarWidget() {
       </div>
 
       <div className="-mr-2 flex min-h-0 flex-1 flex-col gap-1 pl-3">
-        <div className="grid shrink-0 grid-cols-7 gap-1 text-center text-[10px] text-zinc-500">
+        <div className="grid shrink-0 grid-cols-7 gap-1 text-center text-[11px] text-zinc-500">
           {WEEKDAYS.map((d) => (
             <div key={d}>{dense ? d.slice(0, 1) : d}</div>
           ))}

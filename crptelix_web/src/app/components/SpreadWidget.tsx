@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 
 import { apiFetch } from '../lib/apiClient';
+import { FluidShell } from './marketWidgetUi';
 import { Dropdown, type DropdownOption } from './WidgetDropdown';
 
 type SpreadVenue = 'phoenix' | 'backpack' | 'pacifica';
@@ -161,7 +162,7 @@ export function SpreadWidget({ initialData, onPersistPrefs }: SpreadWidgetProps)
   }, [load]);
 
   return (
-    <div className="@container flex h-full min-h-0 flex-col gap-2 p-1 text-xs text-zinc-300">
+    <FluidShell className="@container flex h-full min-h-0 flex-col gap-2 p-1 text-[1em] text-zinc-300">
       <div className="flex flex-wrap items-center gap-2">
         <Dropdown
           title="Symbol"
@@ -182,8 +183,8 @@ export function SpreadWidget({ initialData, onPersistPrefs }: SpreadWidgetProps)
           role="switch"
           aria-checked={compareOn}
           onClick={() => setCompareOn((v) => !v)}
-          className="ml-auto inline-flex shrink-0 items-center gap-2 text-xs text-zinc-400 hover:text-zinc-200"
-          title="Compare venues"
+          className="ml-auto inline-flex shrink-0 items-center gap-2 text-[1em] text-zinc-400 hover:text-zinc-200"
+          title="Compare venues" aria-label="Compare venues"
         >
           Compare
           <span
@@ -211,7 +212,7 @@ export function SpreadWidget({ initialData, onPersistPrefs }: SpreadWidgetProps)
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {error && (
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300">
+          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[0.917em] text-rose-300">
             {error}
           </div>
         )}
@@ -233,7 +234,7 @@ export function SpreadWidget({ initialData, onPersistPrefs }: SpreadWidgetProps)
               Object.entries(compare.errors).map(([v, msg]) => (
                 <div
                   key={v}
-                  className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-200"
+                  className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[0.917em] text-amber-200"
                 >
                   {VENUE_LABEL[v as SpreadVenue] ?? v}: {msg}
                 </div>
@@ -245,10 +246,10 @@ export function SpreadWidget({ initialData, onPersistPrefs }: SpreadWidgetProps)
         )}
       </div>
 
-      <p className="border-t border-zinc-900 pt-1.5 text-[11px] leading-snug text-zinc-600">
+      <p className="border-t border-zinc-900 pt-1.5 text-[0.917em] leading-snug text-zinc-500">
         Touch spread · (ask − bid) / mid · L2 snapshot · educational
       </p>
-    </div>
+    </FluidShell>
   );
 }
 
@@ -264,8 +265,8 @@ function PriceCell({
   const alignCls = align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : '';
   return (
     <div className={alignCls}>
-      <div className="text-[11px] uppercase tracking-wider text-zinc-600">{label}</div>
-      <div className="text-[13px] font-medium tabular-nums text-zinc-300">{value}</div>
+      <div className="text-[0.917em] uppercase tracking-wider text-zinc-500">{label}</div>
+      <div className="text-[1.083em] font-medium tabular-nums text-zinc-300">{value}</div>
     </div>
   );
 }
@@ -286,10 +287,10 @@ function SpreadCard({
     return (
       <div className="flex min-h-[170px] flex-1 flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-950/60 p-3.5 @min-[560px]:p-5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[13px] font-medium text-[#e8e4d9]">
+          <span className="text-[1.083em] font-medium text-[#e8e4d9]">
             {VENUE_LABEL[row.venue] ?? row.venue}
           </span>
-          {asOf && <span className="text-[11px] tabular-nums text-zinc-600">As of {asOf}</span>}
+          {asOf && <span className="text-[0.917em] tabular-nums text-zinc-500">As of {asOf}</span>}
         </div>
 
         <div className="flex flex-1 flex-col justify-center gap-4 @min-[560px]:flex-row @min-[560px]:items-center @min-[560px]:justify-between @min-[560px]:gap-6">
@@ -297,7 +298,7 @@ function SpreadCard({
             <div className="whitespace-nowrap text-[clamp(2.5rem,12cqw,4rem)] font-semibold @min-[560px]:text-[clamp(2.25rem,6.5cqw,4.25rem)] leading-none tabular-nums text-[#f5f1e6]">
               {formatBps(row.spread_bps)}
             </div>
-            <div className="mt-2 text-xs text-zinc-500">
+            <div className="mt-2 text-[1em] text-zinc-500">
               Touch spread · {formatPrice(row.spread_abs)} wide
             </div>
           </div>
@@ -312,7 +313,7 @@ function SpreadCard({
                 key={cell.label}
                 className="flex min-w-0 items-baseline justify-between gap-2 px-2.5 py-2 @min-[360px]:block"
               >
-                <div className="text-[11px] uppercase tracking-wider text-zinc-600">
+                <div className="text-[0.917em] uppercase tracking-wider text-zinc-500">
                   {cell.label}
                 </div>
                 <div
@@ -337,13 +338,13 @@ function SpreadCard({
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[13px] font-medium text-[#e8e4d9]">
+        <span className="text-[1.083em] font-medium text-[#e8e4d9]">
           {VENUE_LABEL[row.venue] ?? row.venue}
         </span>
-        {highlight && <span className="text-[11px] font-medium text-yellow-400">Tightest</span>}
+        {highlight && <span className="text-[0.917em] font-medium text-yellow-400">Tightest</span>}
       </div>
       <div
-        className={`mt-0.5 font-semibold tabular-nums text-xl ${
+        className={`mt-0.5 font-semibold tabular-nums text-[1.667em] ${
           highlight ? 'text-yellow-400' : 'text-[#f5f1e6]'
         }`}
       >

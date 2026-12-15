@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { formatUsd, parseNum, tradeNet, type TradeRow } from '../lib/tradeMetrics';
 import { useDealBaseTrades } from '../lib/useDealBaseTrades';
 import { LOSS, WIN } from '../lib/widgetColors';
+import { FluidShell } from './marketWidgetUi';
 
 const NEUTRAL = '#e8e4d9';
 
@@ -63,13 +64,13 @@ export function SymbolScorecardWidget() {
     'grid grid-cols-[minmax(0,1fr)_auto_3.25rem] items-center gap-3 @min-[300px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1.5fr)_minmax(0,0.9fr)_3.25rem]';
 
   return (
-    <div className="@container flex h-full min-h-0 w-full min-w-0 flex-col gap-1.5 overflow-hidden bg-[#0c0c0c] px-3 pb-2.5 pr-9 pt-3 text-[#e8e4d9] [contain:layout]">
+    <FluidShell className="@container flex h-full min-h-0 w-full min-w-0 flex-col gap-1.5 overflow-hidden bg-[#0c0c0c] px-3 pb-2.5 pr-9 pt-3 text-[#e8e4d9] [contain:layout]">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <h3 className="widget-drag-handle min-w-0 truncate text-[17px] font-medium leading-tight text-yellow-500">
           Symbol Scorecard
         </h3>
         {rows.length > 0 && (
-          <div className="flex shrink-0 items-center gap-1.5 text-[11px]">
+          <div className="flex shrink-0 items-center gap-1.5 text-[0.917em]">
             <span className="rounded-md border border-zinc-800 bg-zinc-900/60 px-2 py-0.5 tabular-nums text-zinc-400">
               {rows.length} pairs · {totalTrades} trades
             </span>
@@ -86,13 +87,13 @@ export function SymbolScorecardWidget() {
         )}
       </div>
       {rows.length === 0 ? (
-        <div className="flex min-h-0 flex-1 items-center justify-center text-xs text-zinc-500">
+        <div className="flex min-h-0 flex-1 items-center justify-center text-[1em] text-zinc-500">
           No trades yet
         </div>
       ) : (
         <div className="widget-scrollbar flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overflow-x-hidden">
           <div
-            className={`${gridCols} sticky top-0 z-10 bg-[#0c0c0c] px-3 pb-0.5 text-[11px] uppercase tracking-wider text-zinc-500`}
+            className={`${gridCols} sticky top-0 z-10 bg-[#0c0c0c] px-3 pb-0.5 text-[0.917em] uppercase tracking-wider text-zinc-500`}
           >
             <span>Pair</span>
             <span className="hidden @min-[300px]:block">Win rate</span>
@@ -109,14 +110,14 @@ export function SymbolScorecardWidget() {
               }`}
             >
               <div className="min-w-0">
-                <div className="truncate text-[13px] font-medium text-[#e8e4d9]">{r.pair}</div>
-                <div className="truncate text-[11px] text-zinc-500">
+                <div className="truncate text-[1.083em] font-medium text-[#e8e4d9]">{r.pair}</div>
+                <div className="truncate text-[0.917em] text-zinc-500">
                   {r.n} {r.n === 1 ? 'trade' : 'trades'}
                   <span className="@min-[300px]:hidden"> · {r.winRate.toFixed(0)}% win</span>
                 </div>
               </div>
               <div className="hidden @min-[300px]:block">
-                <div className="text-[12px] font-medium tabular-nums text-[#e8e4d9]">
+                <div className="text-[1em] font-medium tabular-nums text-[#e8e4d9]">
                   {r.winRate.toFixed(0)}%
                 </div>
                 <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-zinc-800/80">
@@ -127,7 +128,7 @@ export function SymbolScorecardWidget() {
                 </div>
               </div>
               <div
-                className="text-right text-[13px] font-semibold tabular-nums"
+                className="text-right text-[1.083em] font-semibold tabular-nums"
                 style={{ color: netColor(r.net) }}
               >
                 {formatUsd(r.net)}
@@ -135,7 +136,7 @@ export function SymbolScorecardWidget() {
               <div className="text-right">
                 {r.avgR != null ? (
                   <span
-                    className={`inline-block rounded-md px-1.5 py-0.5 text-[11px] font-medium tabular-nums ${
+                    className={`inline-block rounded-md px-1.5 py-0.5 text-[0.917em] font-medium tabular-nums ${
                       r.avgR >= 1
                         ? 'bg-emerald-400/10 text-emerald-400'
                         : 'bg-amber-400/10 text-amber-300'
@@ -144,13 +145,13 @@ export function SymbolScorecardWidget() {
                     {r.avgR.toFixed(2)}R
                   </span>
                 ) : (
-                  <span className="text-[11px] text-zinc-600">—</span>
+                  <span className="text-[0.917em] text-zinc-500">—</span>
                 )}
               </div>
             </div>
           ))}
         </div>
       )}
-    </div>
+    </FluidShell>
   );
 }

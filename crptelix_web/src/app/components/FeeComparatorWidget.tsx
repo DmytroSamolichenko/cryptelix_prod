@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 
 import { apiFetch } from '../lib/apiClient';
+import { FluidShell } from './marketWidgetUi';
 
 type FeeVenue = 'phoenix' | 'backpack' | 'pacifica' | 'binance';
 type FeeSide = 'maker' | 'taker' | 'round_trip';
@@ -157,13 +158,13 @@ export function FeeComparatorWidget({
 
   const segWrap = 'inline-flex max-w-full flex-wrap gap-0.5 rounded-xl border border-zinc-800 bg-zinc-950 p-0.5';
   const chipBtn = (active: boolean) =>
-    `rounded-[10px] px-2.5 py-1 text-xs transition-colors ${
+    `rounded-[10px] px-2.5 py-1 text-[1em] transition-colors ${
       active ? 'bg-yellow-400 font-medium text-zinc-950' : 'text-zinc-500 hover:text-zinc-300'
     }`;
-  const labelCls = 'shrink-0 text-[11px] uppercase tracking-wider text-zinc-600';
+  const labelCls = 'shrink-0 text-[0.917em] uppercase tracking-wider text-zinc-500';
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2 p-1 text-xs text-zinc-300">
+    <FluidShell className="flex h-full min-h-0 flex-col gap-2 p-1 text-[1em] text-zinc-300">
       <div className="flex flex-wrap items-center gap-2">
         <div
           className="flex max-w-full flex-wrap gap-0.5 rounded-xl border border-zinc-800 bg-zinc-950 p-0.5"
@@ -178,7 +179,7 @@ export function FeeComparatorWidget({
                 type="button"
                 onClick={() => toggleVenue(v)}
                 aria-pressed={on}
-                className={`shrink-0 rounded-[10px] px-2.5 py-1 text-xs transition-colors ${
+                className={`shrink-0 rounded-[10px] px-2.5 py-1 text-[1em] transition-colors ${
                   on
                     ? 'bg-yellow-400/15 font-medium text-yellow-400'
                     : 'text-zinc-500 hover:text-zinc-300'
@@ -233,7 +234,7 @@ export function FeeComparatorWidget({
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {error && (
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300">
+          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[0.917em] text-rose-300">
             {error}
           </div>
         )}
@@ -253,19 +254,19 @@ export function FeeComparatorWidget({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2">
-                      <span className="text-[13px] font-medium text-[#e8e4d9]">
+                      <span className="text-[1.083em] font-medium text-[#e8e4d9]">
                         {VENUE_LABEL[row.venue]}
                       </span>
                       {row.tier ? (
-                        <span className="truncate rounded-md border border-zinc-800 px-1.5 text-[11px] text-zinc-500">
+                        <span className="truncate rounded-md border border-zinc-800 px-1.5 text-[0.917em] text-zinc-500">
                           {row.tier}
                         </span>
                       ) : null}
                       {cheapest ? (
-                        <span className="text-[11px] font-medium text-yellow-400">Lowest</span>
+                        <span className="text-[0.917em] font-medium text-yellow-400">Lowest</span>
                       ) : null}
                     </div>
-                    <span className="shrink-0 text-base font-semibold tabular-nums text-[#f5f1e6]">
+                    <span className="shrink-0 text-[1.333em] font-semibold tabular-nums text-[#f5f1e6]">
                       {formatUsd(row.fee_usd)}
                     </span>
                   </div>
@@ -277,7 +278,7 @@ export function FeeComparatorWidget({
                       style={{ width: `${widthPct}%` }}
                     />
                   </div>
-                  <div className="mt-1.5 flex justify-between text-[11px] tabular-nums text-zinc-500">
+                  <div className="mt-1.5 flex justify-between text-[0.917em] tabular-nums text-zinc-500">
                     <span>maker {row.maker_bps.toFixed(2)} bps</span>
                     <span>taker {row.taker_bps.toFixed(2)} bps</span>
                   </div>
@@ -291,9 +292,9 @@ export function FeeComparatorWidget({
         )}
       </div>
 
-      <p className="border-t border-zinc-900 pt-1.5 text-[11px] leading-snug text-zinc-600">
+      <p className="border-t border-zinc-900 pt-1.5 text-[0.917em] leading-snug text-zinc-500">
         Fee comparator · perp trading fees only · educational · not financial advice
       </p>
-    </div>
+    </FluidShell>
   );
 }

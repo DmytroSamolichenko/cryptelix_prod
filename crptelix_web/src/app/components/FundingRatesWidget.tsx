@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 
 import { apiFetch } from '../lib/apiClient';
+import { FluidShell } from './marketWidgetUi';
 import { Dropdown, type DropdownOption } from './WidgetDropdown';
 
 type VenueId = 'binance' | 'phoenix' | 'backpack' | 'pacifica';
@@ -157,8 +158,8 @@ function MetricTile({
 }) {
   return (
     <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/60 px-3 py-2">
-      <div className="text-[11px] uppercase tracking-wide text-zinc-500">{label}</div>
-      <div className={`mt-0.5 text-base font-medium tabular-nums ${tone}`}>{value}</div>
+      <div className="text-[0.917em] uppercase tracking-wide text-zinc-500">{label}</div>
+      <div className={`mt-0.5 text-[1.333em] font-medium tabular-nums ${tone}`}>{value}</div>
     </div>
   );
 }
@@ -188,16 +189,16 @@ function VenueCard({
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm text-zinc-400">
+        <span className="text-[1.167em] text-zinc-400">
           <span className="font-medium text-[#e8e4d9]">{snap.symbol}</span> ·{' '}
           {VENUE_LABEL[snap.venue] ?? snap.venue}
         </span>
         {highlight ? (
-          <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-400">
+          <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[0.917em] font-medium text-emerald-400">
             Lower 24h cost
           </span>
         ) : (
-          <span className="rounded-md border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[11px] text-zinc-400">
+          <span className="rounded-md border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[0.917em] text-zinc-400">
             {snap.settle_model}
           </span>
         )}
@@ -206,7 +207,7 @@ function VenueCard({
         <span className="text-3xl font-medium tracking-tight tabular-nums text-[#e8e4d9]">
           {formatPct(snap.funding_rate_percent)}
         </span>
-        <span className="text-xs text-zinc-500">per interval</span>
+        <span className="text-[1em] text-zinc-500">per interval</span>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <MetricTile label="≈ / 24h" value={formatPct(snap.rate_per_24h_percent)} />
@@ -342,13 +343,13 @@ export function FundingRatesWidget({
 
   const segWrap = 'inline-flex max-w-full flex-wrap gap-0.5 rounded-xl border border-zinc-800 bg-zinc-950 p-0.5';
   const segBtn = (active: boolean, activeCls = 'bg-yellow-400 font-medium text-zinc-950') =>
-    `rounded-[10px] px-3 py-1 text-xs transition-colors ${
+    `rounded-[10px] px-3 py-1 text-[1em] transition-colors ${
       active ? activeCls : 'text-zinc-500 hover:text-zinc-300'
     }`;
-  const labelCls = 'text-[11px] uppercase tracking-wider text-zinc-600';
+  const labelCls = 'text-[0.917em] uppercase tracking-wider text-zinc-500';
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3 p-1 text-xs text-zinc-300">
+    <FluidShell className="flex h-full min-h-0 flex-col gap-3 p-1 text-[1em] text-zinc-300">
       <div className="flex flex-wrap items-center gap-2">
         <Dropdown
           title="Symbol"
@@ -379,8 +380,8 @@ export function FundingRatesWidget({
           role="switch"
           aria-checked={compareOn}
           onClick={() => setCompareOn((v) => !v)}
-          className="ml-auto inline-flex shrink-0 items-center gap-2 text-xs text-zinc-400 hover:text-zinc-200"
-          title="Compare venues"
+          className="ml-auto inline-flex shrink-0 items-center gap-2 text-[1em] text-zinc-400 hover:text-zinc-200"
+          title="Compare venues" aria-label="Compare venues"
         >
           Compare
           <span
@@ -445,7 +446,7 @@ export function FundingRatesWidget({
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {error && (
-          <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-[11px] text-red-300">
+          <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-[0.917em] text-red-300">
             {error}
           </div>
         )}
@@ -465,7 +466,7 @@ export function FundingRatesWidget({
               Object.entries(compare.errors).map(([v, msg]) => (
                 <div
                   key={v}
-                  className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-[11px] text-red-300"
+                  className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-[0.917em] text-red-300"
                 >
                   {VENUE_LABEL[v as VenueId] ?? v}: {msg}
                 </div>
@@ -478,10 +479,10 @@ export function FundingRatesWidget({
         )}
       </div>
 
-      <p className="border-t border-zinc-900 pt-2 text-[11px] leading-snug text-zinc-600">
+      <p className="border-t border-zinc-900 pt-2 text-[0.917em] leading-snug text-zinc-500">
         Educational funding view · public APIs · models differ by venue · not financial advice
         {compare?.disclaimer ? ` · ${compare.disclaimer}` : ''}
       </p>
-    </div>
+    </FluidShell>
   );
 }

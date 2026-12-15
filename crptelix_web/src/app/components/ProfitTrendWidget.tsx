@@ -156,7 +156,7 @@ function ProfitTrendTooltip({
 
   return (
     <div className="rounded-lg border border-yellow-900/40 bg-zinc-950 px-3 py-2 shadow-xl">
-      <p className="mb-0.5 text-[10px] text-zinc-500">{xLabel}</p>
+      <p className="mb-0.5 text-[11px] text-zinc-500">{xLabel}</p>
       <p
         className="text-sm font-semibold tabular-nums"
         style={{ color: value > 0 ? GREEN : value < 0 ? RED : NEUTRAL }}
@@ -256,7 +256,7 @@ export function ProfitTrendWidget() {
   const dense = (box.w > 0 && box.w < 472) || (box.h > 0 && box.h < 286);
   const scale = box.w > 0 ? Math.min(1, Math.max(0.82, (box.w - 52) / 520)) : 1;
   const valueSize = Math.round((dense ? 13 : 15) * scale);
-  const tabClass = dense ? 'px-1.5 py-0.5 text-[10px] ' : 'px-2 py-0.5 text-[11px] ';
+  const tabClass = dense ? 'px-1.5 py-0.5 text-[11px] ' : 'px-2 py-0.5 text-[11px] ';
   const axisSize = dense ? 9 : 10;
 
   return (

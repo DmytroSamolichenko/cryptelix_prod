@@ -612,7 +612,7 @@ export function ConnectBrokerModal({ isOpen, onClose, onConnect }: ConnectBroker
                   <button
                     onClick={handleConnect}
                     disabled={!selectedCredentials.apiKey || !selectedCredentials.apiSecret || isSubmitting}
-                    className="w-full px-6 py-3 bg-yellow-500 hover:bg-yellow-600 disabled:bg-zinc-700 disabled:text-gray-500 text-black font-semibold rounded-lg transition-all disabled:cursor-not-allowed shadow-lg shadow-yellow-500/20 disabled:shadow-none"
+                    className="w-full px-6 py-3 bg-yellow-500 hover:bg-yellow-600 disabled:bg-zinc-700 disabled:text-zinc-300 text-black font-semibold rounded-lg transition-all disabled:cursor-not-allowed shadow-lg shadow-yellow-500/20 disabled:shadow-none"
                   >
                     {isSubmitting ? 'Connecting...' : `Connect ${selectedBroker}`}
                   </button>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Calculator, RefreshCw } from 'lucide-react';
 
 import { apiFetch } from '../lib/apiClient';
+import { FluidShell } from './marketWidgetUi';
 import { Dropdown } from './WidgetDropdown';
 
 type VenueId = 'phoenix' | 'binance';
@@ -225,17 +226,17 @@ export function PositionImpactWidget({
 
   const segWrap = 'inline-flex max-w-full flex-wrap gap-0.5 rounded-xl border border-zinc-800 bg-zinc-950 p-0.5';
   const chipBtn = (active: boolean) =>
-    `rounded-[10px] px-2.5 py-1 text-[11px] transition-colors ${
+    `rounded-[10px] px-2.5 py-1 text-[0.917em] transition-colors ${
       active ? 'bg-yellow-400 font-medium text-zinc-950' : 'text-zinc-500 hover:text-zinc-300'
     }`;
   const fieldWrap =
     'flex min-w-[8rem] flex-1 items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-1.5 transition-colors focus-within:border-yellow-500/60';
-  const fieldLabel = 'shrink-0 text-[11px] uppercase tracking-wider text-zinc-500';
+  const fieldLabel = 'shrink-0 text-[0.917em] uppercase tracking-wider text-zinc-500';
   const fieldInput =
-    'min-w-0 flex-1 bg-transparent text-[13px] font-medium tabular-nums text-[#e8e4d9] outline-none';
+    'min-w-0 flex-1 bg-transparent text-[1.083em] font-medium tabular-nums text-[#e8e4d9] outline-none';
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2 p-1 text-xs text-zinc-300">
+    <FluidShell className="flex h-full min-h-0 flex-col gap-2 p-1 text-[1em] text-zinc-300">
       <div className="flex flex-wrap items-center gap-2">
         <Dropdown
           title="Symbol"
@@ -261,7 +262,7 @@ export function PositionImpactWidget({
               type="button"
               onClick={() => setSide(s)}
               aria-pressed={side === s}
-              className={`rounded-[10px] px-3 py-1 text-xs capitalize transition-colors ${
+              className={`rounded-[10px] px-3 py-1 text-[1em] capitalize transition-colors ${
                 side === s
                   ? s === 'long'
                     ? 'bg-emerald-500/15 font-medium text-emerald-400'
@@ -280,7 +281,7 @@ export function PositionImpactWidget({
             const nextLeverage = commitLeverage();
             void load({ margin: nextMargin, leverage: nextLeverage });
           }}
-          className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-yellow-400 px-3.5 py-1.5 text-[13px] font-semibold text-zinc-950 transition-colors hover:bg-yellow-300"
+          className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-yellow-400 px-3.5 py-1.5 text-[1.083em] font-semibold text-zinc-950 transition-colors hover:bg-yellow-300"
           title="Recalculate on fresh orderbook"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -291,7 +292,7 @@ export function PositionImpactWidget({
       <div className="flex flex-wrap items-center gap-2">
         <label className={fieldWrap}>
           <span className={fieldLabel}>Margin</span>
-          <span className="text-zinc-600">$</span>
+          <span className="text-zinc-500">$</span>
           <input
             type="text"
             inputMode="decimal"
@@ -317,13 +318,13 @@ export function PositionImpactWidget({
             }}
             className={fieldInput}
           />
-          <span className="text-zinc-600">×</span>
+          <span className="text-zinc-500">×</span>
         </label>
         <span
-          className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-yellow-500/30 bg-yellow-400/10 px-3 py-1.5 text-[13px] font-medium tabular-nums text-yellow-400"
+          className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-yellow-500/30 bg-yellow-400/10 px-3 py-1.5 text-[1.083em] font-medium tabular-nums text-yellow-400"
           title="Notional = margin × leverage"
         >
-          <span className="text-[11px] font-normal uppercase tracking-wider text-yellow-500/70">
+          <span className="text-[0.917em] font-normal uppercase tracking-wider text-yellow-500/70">
             Notional
           </span>
           {formatUsd(notional)}
@@ -367,7 +368,7 @@ export function PositionImpactWidget({
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {error && (
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300">
+          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[0.917em] text-rose-300">
             {error}
           </div>
         )}
@@ -379,7 +380,7 @@ export function PositionImpactWidget({
         {!error && result && (
           <div className="flex flex-col gap-2">
             {!result.sufficient_liquidity && (
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-200">
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[0.917em] text-amber-200">
                 Insufficient depth — filled {formatUsd(result.filled_notional)} of{' '}
                 {formatUsd(result.notional)}
                 {result.unfilled_notional > 0
@@ -390,29 +391,29 @@ export function PositionImpactWidget({
 
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-2xl border border-yellow-900/30 bg-gradient-to-b from-yellow-500/[0.05] to-zinc-950/40 px-3 py-2.5">
-                <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-zinc-500">
+                <div className="flex items-center gap-1.5 text-[0.917em] uppercase tracking-wider text-zinc-500">
                   <Calculator className="h-3 w-3" aria-hidden />
                   Slippage
                 </div>
                 <div
-                  className={`mt-1 text-2xl font-semibold tabular-nums ${severityClass(result.slippage_pct)}`}
+                  className={`mt-1 text-[2em] font-semibold tabular-nums ${severityClass(result.slippage_pct)}`}
                 >
                   {formatPct(result.slippage_pct)}
                 </div>
-                <div className="text-[11px] text-zinc-500">vs best touch</div>
+                <div className="text-[0.917em] text-zinc-500">vs best touch</div>
               </div>
               <div className="rounded-2xl border border-yellow-900/30 bg-gradient-to-b from-yellow-500/[0.05] to-zinc-950/40 px-3 py-2.5">
-                <div className="text-[11px] uppercase tracking-wider text-zinc-500">
+                <div className="text-[0.917em] uppercase tracking-wider text-zinc-500">
                   Book impact
                 </div>
                 <div
-                  className={`mt-1 text-2xl font-semibold tabular-nums ${severityClass(result.book_impact_pct)}`}
+                  className={`mt-1 text-[2em] font-semibold tabular-nums ${severityClass(result.book_impact_pct)}`}
                 >
                   {result.book_exhausted && result.p_new == null
                     ? 'Book wiped'
                     : formatPct(result.book_impact_pct)}
                 </div>
-                <div className="text-[11px] text-zinc-500">new best move</div>
+                <div className="text-[0.917em] text-zinc-500">new best move</div>
               </div>
             </div>
 
@@ -437,25 +438,25 @@ export function PositionImpactWidget({
         )}
       </div>
 
-      <p className="border-t border-zinc-900 pt-1.5 text-[11px] leading-snug text-zinc-600">
+      <p className="border-t border-zinc-900 pt-1.5 text-[0.917em] leading-snug text-zinc-500">
         Position impact calculator · L2 snapshot walk · educational · not financial advice
       </p>
-    </div>
+    </FluidShell>
   );
 }
 
 function StatTile({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/60 px-3 py-1.5">
-      <div className="text-[11px] uppercase tracking-wide text-zinc-500">{label}</div>
-      <div className="text-sm font-medium tabular-nums text-[#e8e4d9]">{value}</div>
+      <div className="text-[0.917em] uppercase tracking-wide text-zinc-500">{label}</div>
+      <div className="text-[1.167em] font-medium tabular-nums text-[#e8e4d9]">{value}</div>
     </div>
   );
 }
 
 function MetaChip({ label, value }: { label: string; value: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/60 px-2 py-0.5 text-[11px]">
+    <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/60 px-2 py-0.5 text-[0.917em]">
       <span className="text-zinc-500">{label}</span>
       <span className="font-medium tabular-nums text-zinc-300">{value}</span>
     </span>

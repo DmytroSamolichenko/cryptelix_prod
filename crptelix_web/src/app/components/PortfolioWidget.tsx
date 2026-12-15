@@ -12,6 +12,7 @@ import {
 
 import { apiFetch } from '../lib/apiClient';
 import { useTradesSynced } from '../lib/useTradesSynced';
+import { FluidShell } from './marketWidgetUi';
 
 type MixSlice = {
   name: string;
@@ -221,21 +222,21 @@ export function PortfolioWidget() {
   const trendColor = up ? '#34d399' : '#fb7185';
 
   return (
-    <div className="flex h-full min-h-0 w-full min-w-0 flex-col gap-2 overflow-hidden">
+    <FluidShell className="flex h-full min-h-0 w-full min-w-0 flex-col gap-2 overflow-hidden">
       {loading ? (
-        <div className="flex min-h-0 flex-1 items-center justify-center text-xs text-zinc-500">
+        <div className="flex min-h-0 flex-1 items-center justify-center text-[1em] text-zinc-500">
           Loading allocation…
         </div>
       ) : !binanceConnected ? (
-        <div className="flex min-h-0 flex-1 items-center justify-center px-4 text-center text-xs text-zinc-500">
+        <div className="flex min-h-0 flex-1 items-center justify-center px-4 text-center text-[1em] text-zinc-500">
           Connect Binance to see spot and futures allocation.
         </div>
       ) : loadFailed ? (
-        <div className="flex min-h-0 flex-1 items-center justify-center text-xs text-zinc-500">
+        <div className="flex min-h-0 flex-1 items-center justify-center text-[1em] text-zinc-500">
           Could not load Binance allocation.
         </div>
       ) : slices.length === 0 && history.length === 0 ? (
-        <div className="flex min-h-0 flex-1 items-center justify-center px-4 text-center text-xs text-zinc-500">
+        <div className="flex min-h-0 flex-1 items-center justify-center px-4 text-center text-[1em] text-zinc-500">
           No valued Binance balances yet.
         </div>
       ) : (
@@ -243,12 +244,12 @@ export function PortfolioWidget() {
           <div className="flex shrink-0 flex-wrap items-end justify-between gap-x-3 gap-y-2">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="truncate text-2xl font-semibold tabular-nums text-[#f5f1e6]">
+                <span className="truncate text-[2em] font-semibold tabular-nums text-[#f5f1e6]">
                   {formatUsd(total)}
                 </span>
                 {changePct != null && (
                   <span
-                    className={`inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium tabular-nums ${
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[0.917em] font-medium tabular-nums ${
                       up ? 'bg-emerald-400/10 text-emerald-400' : 'bg-rose-400/10 text-rose-400'
                     }`}
                   >
@@ -273,7 +274,7 @@ export function PortfolioWidget() {
                   type="button"
                   onClick={() => setPeriod(key)}
                   aria-pressed={period === key}
-                  className={`rounded-[10px] px-2 py-0.5 text-[11px] transition-colors ${
+                  className={`rounded-[10px] px-2 py-0.5 text-[0.917em] transition-colors ${
                     period === key
                       ? 'bg-yellow-400 font-medium text-zinc-950'
                       : 'text-zinc-500 hover:text-zinc-300'
@@ -308,7 +309,7 @@ export function PortfolioWidget() {
               </div>
               <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5">
                 {slices.map((s) => (
-                  <span key={s.name} className="inline-flex items-center gap-1.5 text-[11px]">
+                  <span key={s.name} className="inline-flex items-center gap-1.5 text-[0.917em]">
                     <span
                       className="h-2 w-2 rounded-full"
                       style={{ backgroundColor: s.color, boxShadow: `0 0 6px ${s.color}66` }}
@@ -325,7 +326,7 @@ export function PortfolioWidget() {
 
           <div className="relative min-h-[120px] flex-1 rounded-2xl border border-yellow-900/25 bg-zinc-950/40 p-2">
             {history.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-[11px] text-zinc-600">
+              <div className="flex h-full items-center justify-center text-[0.917em] text-zinc-500">
                 Daily curve starts after the first 00:00 UTC snapshot.
               </div>
             ) : (
@@ -383,12 +384,12 @@ export function PortfolioWidget() {
           </div>
 
           {capturedAt && (
-            <p className="shrink-0 text-[11px] text-zinc-600">
+            <p className="shrink-0 text-[0.917em] text-zinc-500">
               Snapshot from {capturedAt}. Daily poll at 00:00 UTC.
             </p>
           )}
         </>
       )}
-    </div>
+    </FluidShell>
   );
 }
